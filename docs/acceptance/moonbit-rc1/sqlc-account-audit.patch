@@ -1,0 +1,25 @@
+diff --git a/examples/sqlite_native/verify-nl2sql.ps1 b/examples/sqlite_native/verify-nl2sql.ps1
+index b6ae625..2fbd1cb 100644
+--- a/examples/sqlite_native/verify-nl2sql.ps1
++++ b/examples/sqlite_native/verify-nl2sql.ps1
+@@ -7,7 +7,7 @@ param(
+
+ $ErrorActionPreference = 'Stop'
+ $PSNativeCommandUseErrorActionPreference = $true
+-$nl2sqlRevision = 'af0c79c7f516dfb9da2e8c08d0a7cc67254c8b2d'
++$nl2sqlRevision = '7697577c525de2b2ac39d53231639b183bc6e11d'
+
+ $sdk = (Resolve-Path -LiteralPath $SqliteSdk).ProviderPath
+ foreach ($file in @('include/sqlite3.h', 'lib/sqlite3.lib', 'bin/sqlite3.dll')) {
+@@ -37,6 +37,11 @@ if ((Get-FileHash -LiteralPath $archive).Hash -ne $bindingHash) {
+   throw 'The mizchi/sqlite package checksum does not match the tested release.'
+ }
+ Expand-Archive -LiteralPath $archive -DestinationPath $binding
++# rc1 rejects the old packaging-only exclude field before fmt can migrate the manifest.
++$bindingManifest = Join-Path $binding 'moon.mod.json'
++$manifest = Get-Content -LiteralPath $bindingManifest -Raw | ConvertFrom-Json -AsHashtable
++$null = $manifest.Remove('exclude')
++$manifest | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM -LiteralPath $bindingManifest
+ moon -C $binding fmt
+ $bindingPackage = Join-Path $binding 'moon.pkg'
+ $legacyTargets = [IO.File]::ReadAllText($bindingPackage)

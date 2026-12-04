@@ -1,0 +1,6 @@
+{
+  "nl2sql_revision": "7697577c525de2b2ac39d53231639b183bc6e11d",
+  "moonbit_compiler": "v1.0.0-rc1+3c0520448 (2026-11-26)",
+  "database_sha256_before_audit": "f0512d854ee011e4ed2c6bb29f852a39654536ae8eafa4b91667b5c7c208b036",
+  "database_sha256_after_audit": "f0512d854ee011e4ed2c6bb29f852a39654536ae8eafa4b91667b5c7c208b036"
+}
