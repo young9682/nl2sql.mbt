@@ -62,6 +62,24 @@ jobs:
             | python3 -c 'import json, sys; report = json.load(sys.stdin); assert report["status"] == "ok"; assert [row[1][1] for row in report["result"]["rows"]] == [50, 20]'
       - name: Verify the independent inventory report module
         run: python3 examples/inventory-report/verify.py
+      - name: Verify SQL screening and SQLite in the independent rc1 consumer
+        shell: bash
+        run: |
+          scratch="$(mktemp -d)"
+          mkdir "$scratch/nl2sql" "$scratch/consumer"
+          git archive HEAD | tar -xf - -C "$scratch/nl2sql"
+          cp "$scratch/nl2sql"/examples/rc1-consumer/{moon.mod,moon.pkg,main.mbt} "$scratch/consumer/"
+          cp "$scratch/nl2sql/sqlite/fixtures/orders.db" "$scratch/consumer/"
+          printf 'members = ["nl2sql", "consumer"]\n' > "$scratch/moon.work"
+
+          cd "$scratch/consumer"
+          unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+          moon tree
+          before="$(sha256sum orders.db)"
+          moon build --target native .
+          moon run --quiet --target native .
+          test "$before" = "$(sha256sum orders.db)"
+          printf '%s\n' 'SQLite SHA-256 unchanged'
       - name: moon test (Wasm core)
         run: moon test --target wasm
       - uses: actions/setup-node@v4
