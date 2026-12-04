@@ -80,6 +80,24 @@ jobs:
           moon run --quiet --target native .
           test "$before" = "$(sha256sum orders.db)"
           printf '%s\n' 'SQLite SHA-256 unchanged'
+      - name: Verify the published Mooncakes package in a fresh rc1 consumer
+        shell: bash
+        run: |
+          consumer="$(mktemp -d)/registry-consumer"
+          moon new "$consumer" --user young9682 --name registry-consumer
+          cp examples/rc1-consumer/{moon.pkg,main.mbt} "$consumer/cmd/main/"
+          cp sqlite/fixtures/orders.db "$consumer/"
+
+          cd "$consumer"
+          unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+          moon add young9682/nl2sql@0.1.1
+          tree="$(moon tree)"
+          printf '%s\n' "$tree"
+          grep -Fq 'young9682/nl2sql -> young9682/nl2sql@0.1.1' <<< "$tree"
+          before="$(sha256sum orders.db)"
+          moon run --quiet --target native cmd/main
+          test "$before" = "$(sha256sum orders.db)"
+          printf '%s\n' 'SQLite SHA-256 unchanged'
       - name: moon test (Wasm core)
         run: moon test --target wasm
       - uses: actions/setup-node@v4

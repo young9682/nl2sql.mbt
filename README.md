@@ -17,7 +17,7 @@
 | 完整模块与 SQL 筛查 | `moon build`、`moon run cmd/main` 均通过。示例放行 `SELECT` 和只读 CTE，拒绝 `DELETE` 和空输入。 |
 | 无密钥 Native CLI | 默认汇总返回 `林 50`、`Sam 20`。Windows x64 本地复跑同时核对了空结果、截断和拒答。 |
 | 固定回复回放 | 开发题集在结构化计划和直接 SQL 路径上各通过 8/8，独立博物馆题集各通过 20/20。真实模型对照数据见 [M3 报告](eval/live-model-report.md)。 |
-| Mooncakes 独立安装 | Windows x64 新项目通过 `moon add young9682/nl2sql@0.1.1` 安装。参数化查询返回整数订单号 `9007199254740993`、实数 `42.5` 和 `NULL` 备注，数据库 SHA-256 前后一致。 |
+| Mooncakes 独立安装 | Ubuntu CI 和 Windows x64 均在新项目中通过 `moon add young9682/nl2sql@0.1.1` 安装。筛查放行 `SELECT`、拒绝 `DELETE`。参数化查询返回整数订单号 `9007199254740993`、实数 `42.5` 和 `NULL` 备注，数据库 SHA-256 前后一致。 |
 | WasmGC / JS | 两种构建在无模型配置下通过，8 个固定样例输出一致，3 项 Node.js 测试通过。 |
 | 第三方用户目录审计 | Windows x64 上，公开 fork 使用固定的 `nl2sql` 提交 `7697577`。写入流程先创建 Alice 和 Bob、更新 Alice 并删除 Bob。随后只读审计绑定整数 `1`，仅返回 Alice Smith，审计前后数据库 SHA-256 一致。[审计提交](https://github.com/young9682/sqlc_gen_moonbit/commit/3978deec742e78d45bbc787d34351fb5d19cd1a6) · [查询结果](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [版本与校验和](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json) · [Windows 复现命令](#user-directory-audit-in-sqlc_gen_moonbit) |
 
@@ -72,6 +72,8 @@ test "$before" = "$(sha256sum orders.db)" && printf '%s\n' 'SQLite SHA-256 uncha
 ```
 
 输出应包含 `Accepted SELECT and rejected DELETE`、一行类型化的查询结果和 `SQLite SHA-256 unchanged`。
+
+Ubuntu CI 使用 MoonBit `1.0.0-rc1+3c0520448` 在源码工作区外新建项目。日志记录了从 Mooncakes 下载 `0.1.1`、解析到的依赖版本、实际查询结果和数据库校验结果。[Ubuntu CI 实跑记录](https://github.com/young9682/nl2sql.mbt/actions/runs/47334357646/job/145045807757#step:19:1)
 
 ## Native CLI demo
 
