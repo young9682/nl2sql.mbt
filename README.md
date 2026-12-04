@@ -13,11 +13,19 @@ Use the MoonBit compiler `v1.0.0-rc1+3c0520448` used by CI. On Ubuntu, install a
 From a fresh checkout, run the commands below from the repository root. After the dependencies resolve, the demo replays a fixed model reply and executes a real read-only query on the bundled SQLite database without an endpoint or API key.
 
 ```bash
+moon version --all
 moon update
+unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
 moon run --quiet --target native cmd/nl2sql -- --demo
 ```
 
-The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states.
+In PowerShell, replace the `unset` line with the following command.
+
+```powershell
+Remove-Item Env:NL2SQL_ENDPOINT, Env:NL2SQL_MODEL, Env:NL2SQL_API_KEY, Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+```
+
+The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states. All four cases passed on a clean Windows x64 checkout of `main` at `933a8cc` with the pinned rc1 compiler. The default query returned text names and real-valued totals. Ubuntu CI passed its default demo check on the same commit. [Ubuntu CI run](https://github.com/young9682/nl2sql.mbt/actions/runs/47318171527)
 
 | Arguments | Status | Expected result |
 | --- | --- | --- |
