@@ -234,11 +234,14 @@ The evaluator compares typed rows against the expected results for the selected 
 
 ## WASM demo
 
-From a clean checkout with MoonBit and Node.js 24.2 or later, install the locked SQLite WASM dependency and build the MoonBit planner. Run these commands from the repository root.
+From a clean checkout with MoonBit `v1.0.0-rc1+3c0520448` and Node.js 24.2 or later, install the locked SQLite WASM dependency and build the MoonBit planner. Run these commands from the repository root. For PowerShell, use the environment cleanup command in the [Native CLI demo](#native-cli-demo) in place of `unset`.
 
 ```bash
+moon version --all
+node --version
 moon update
 npm ci --prefix examples/wasm-demo --ignore-scripts
+unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
 moon build --target wasm-gc --release examples/wasm-demo
 node examples/wasm-demo/demo.mjs
 node examples/wasm-demo/demo.mjs large-order-id
@@ -258,6 +261,8 @@ node --test examples/wasm-demo/demo.test.mjs
 ```
 
 The tests launch the WasmGC demo with model settings unset, compare both builds on all eight fixture questions, and check the SQLite adapter for typed bindings and results, rejection of extra statements and writes, timeout, truncation, and an unchanged snapshot.
+
+On a clean Windows x64 checkout of `main` at `7697577` with the pinned rc1 compiler and Node.js `24.15.0`, both release builds ran without model configuration and printed identical default JSON with `林` at 50 and `Sam` at 20. All eight fixture outputs matched across WasmGC and JS, and all three Node.js tests passed. The Ubuntu CI job also passed its WasmGC and JS demo checks at the same revision. [Ubuntu CI job](https://github.com/young9682/nl2sql.mbt/actions/runs/47327455692/job/145022170784)
 
 ## Schema and SQL screening demo
 
