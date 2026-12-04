@@ -13,11 +13,19 @@ Use the MoonBit compiler `v1.0.0-rc1+3c0520448` used by CI. On Ubuntu, install a
 From a fresh checkout, run the commands below from the repository root. After the dependencies resolve, the demo replays a fixed model reply and executes a real read-only query on the bundled SQLite database without an endpoint or API key.
 
 ```bash
+moon version --all
 moon update
+unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
 moon run --quiet --target native cmd/nl2sql -- --demo
 ```
 
-The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states.
+In PowerShell, replace the `unset` line with the following command.
+
+```powershell
+Remove-Item Env:NL2SQL_ENDPOINT, Env:NL2SQL_MODEL, Env:NL2SQL_API_KEY, Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+```
+
+The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states. All four cases passed on a clean Windows x64 checkout of `main` at `933a8cc` with the pinned rc1 compiler. The default query returned text names and real-valued totals. Ubuntu CI passed its default demo check on the same commit. [Ubuntu CI run](https://github.com/young9682/nl2sql.mbt/actions/runs/47318171527)
 
 | Arguments | Status | Expected result |
 | --- | --- | --- |
@@ -122,12 +130,19 @@ Both paths declined the questions about net profit and delivery dates. The six a
 
 GitHub Actions runs the 8-question development set and the 20-question museum holdout as separate Native steps. Each step replays the checked-in structured plans and direct SQL replies against that set's bundled SQLite database. Both steps run without a model server or API key. The evaluator checks typed rows for answerable questions and requires explicit abstentions for unanswerable questions. Any mismatch fails the corresponding step. [CI workflow](.github/workflows/ci.yml)
 
-Run the same two commands locally from the repository root.
+From the repository root, use the same [rc1 toolchain and credential-free setup](#native-cli-demo) to replay both sets. Each command prints a JSON report and exits with code 0 when both paths match every expectation.
 
 ```bash
 moon run --quiet --target native cmd/eval -- --fixture
 moon run --quiet --target native cmd/eval -- --fixture --holdout
 ```
+
+Both replays passed on a clean Windows x64 checkout of `main` at `933a8cc`. The counts below are per path and apply to both the structured plans and the direct SQL replies. Both SQLite fixtures had identical SHA-256 checksums before and after the runs. [Ubuntu CI replay steps](https://github.com/young9682/nl2sql.mbt/actions/runs/47318171527/job/144990470971)
+
+| Fixture set | Cases passed | Expected typed rows | Correct abstentions | False abstentions |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 8/8 | 6/6 | 2/2 | 0/6 |
+| Museum holdout | 20/20 | 12/12 | 8/8 | 0/12 |
 
 ### Reproduce the comparison
 
