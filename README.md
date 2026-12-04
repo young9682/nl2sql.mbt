@@ -111,18 +111,21 @@ Accepted SELECT and rejected DELETE
 
 ### User-directory audit in sqlc_gen_moonbit
 
-The public fork of `mizchi/sqlc_gen_moonbit` runs the original Native SQLite workflow to create Alice and Bob, update Alice, and delete Bob. It then audits the resulting database through the public `young9682/nl2sql/planner` API at revision `af0c79c7f516dfb9da2e8c08d0a7cc67254c8b2d`. The audit binds the SQLite integer `1`, returns only Alice Smith (ID 1), and verifies that the database SHA-256 matches before and after the query.
+The public fork of `mizchi/sqlc_gen_moonbit` runs the original Native SQLite workflow to create Alice and Bob, update Alice, and delete Bob. On MoonBit `v1.0.0-rc1+3c0520448`, the audit used the public `young9682/nl2sql/planner` API from `main` at `7697577c525de2b2ac39d53231639b183bc6e11d`. The query bound the SQLite integer `1` and returned only Alice Smith (ID 1, `alice.smith@example.com`). The database SHA-256 matched before and after the audit. [Recorded query and rows](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [Compiler, revision, and checksums](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json)
 
-Reproduce on Windows with PowerShell 7.4 or later, Git, MoonBit compiler `v0.10.20+65efd5b93`, MSVC, and the Windows SDK. Set `-SqliteSdk` to a directory containing `include/sqlite3.h`, `lib/sqlite3.lib`, and `bin/sqlite3.dll`. The verifier uses a fixed model reply and needs no API key.
+From the `nl2sql` repository root, use PowerShell 7.4 or later with Git, the same rc1 toolchain, MSVC, and the Windows SDK. Set `-SqliteSdk` to a directory containing `include/sqlite3.h`, `lib/sqlite3.lib`, and `bin/sqlite3.dll`. The patch updates the verifier's `nl2sql` pin and adapts the extracted `mizchi/sqlite@0.2.1` manifest for rc1 after checking the archive checksum. The verifier supplies a fixed model reply and needs no API key. [Public fork base](https://github.com/young9682/sqlc_gen_moonbit/tree/d4c44ca0105d4c176a3875628669e74dddcad230) · [rc1 verifier patch](docs/acceptance/moonbit-rc1/sqlc-account-audit.patch)
 
 ```powershell
-git clone https://github.com/young9682/sqlc_gen_moonbit.git
-cd sqlc_gen_moonbit
-git checkout --detach d4c44ca0105d4c176a3875628669e74dddcad230
-./examples/sqlite_native/verify-nl2sql.ps1 -SqliteSdk 'C:\path\to\environment\Library'
+moon version --all
+$patch = (Resolve-Path docs/acceptance/moonbit-rc1/sqlc-account-audit.patch).Path
+$audit = Join-Path ([IO.Path]::GetTempPath()) ('sqlc-audit-' + [guid]::NewGuid())
+git clone --branch codex/nl2sql-account-audit https://github.com/young9682/sqlc_gen_moonbit.git $audit
+git -C $audit checkout --detach d4c44ca0105d4c176a3875628669e74dddcad230
+git -C $audit apply $patch
+& (Join-Path $audit 'examples/sqlite_native/verify-nl2sql.ps1') -SqliteSdk 'C:\path\to\environment\Library'
 ```
 
-The verifier prints the paths to both reports. `audit-result.json` records the executed SQL, bindings, and typed rows. `audit-verification.json` records the dependency revision and both checksums. [Fork audit notes](https://github.com/young9682/sqlc_gen_moonbit/blob/d4c44ca0105d4c176a3875628669e74dddcad230/examples/sqlite_native/NL2SQL-AUDIT.md) · [Recorded query and rows](https://github.com/young9682/sqlc_gen_moonbit/blob/d4c44ca0105d4c176a3875628669e74dddcad230/examples/sqlite_native/audit-result.json) · [Recorded revision and checksums](https://github.com/young9682/sqlc_gen_moonbit/blob/d4c44ca0105d4c176a3875628669e74dddcad230/examples/sqlite_native/audit-verification.json)
+The verifier prints `PASS` and the paths to both JSON reports. The write phase creates accounts with fresh timestamps, so compare the database checksums within each run.
 
 ## Compare structured planning with direct SQL
 
