@@ -76,6 +76,39 @@ python3 examples/inventory-report/verify.py
 
 On Windows, use `python` if that is your Python 3 command. The verifier builds the inventory module in a temporary workspace against the current `nl2sql` revision. Its three tests cover typed results, write rejection, and truncation. It runs the sample with model settings cleared, checks for `partial` with an integer quantity of 5 for `Tea` in `east`, and verifies that the SQLite copy stays byte-for-byte identical. [Module and workspace setup](examples/inventory-report/README.md)
 
+### SQL screening and SQLite from a fresh rc1 consumer
+
+A fresh `young9682/rc1-consumer` module built and ran against `main` at `5267b7395803efc8f245e33d045bdd64a3d88533` on Windows x64 with MoonBit `v1.0.0-rc1+3c0520448`. It imports `sqlcheck` and `sqlite` through their public package paths. The workspace resolves `nl2sql` from the pinned Git checkout. [Consumer source](examples/rc1-consumer/main.mbt) · [MoonBit workspace dependencies](https://docs.moonbitlang.com/en/stable/toolchain/moon/module.html#dependency-management)
+
+From the root of this repository, use Bash with the [Native prerequisites](#native-cli-demo). On Windows, start Git Bash from an x64 Visual Studio Developer Command Prompt. The commands create two sibling modules in a new temporary directory.
+
+```bash
+moon version --all
+scratch="$(mktemp -d)"
+git clone --branch main https://github.com/young9682/nl2sql.mbt.git "$scratch/nl2sql"
+git -C "$scratch/nl2sql" checkout --detach 5267b7395803efc8f245e33d045bdd64a3d88533
+mkdir "$scratch/consumer"
+cp examples/rc1-consumer/{moon.mod,moon.pkg,main.mbt} "$scratch/consumer/"
+cp "$scratch/nl2sql/sqlite/fixtures/orders.db" "$scratch/consumer/"
+printf 'members = ["nl2sql", "consumer"]\n' > "$scratch/moon.work"
+
+cd "$scratch/consumer"
+unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+moon update
+moon tree
+before="$(sha256sum orders.db)"
+moon build --target native .
+moon run --quiet --target native .
+test "$before" = "$(sha256sum orders.db)" && printf '%s\n' 'SQLite SHA-256 unchanged'
+```
+
+`moon tree` lists the sibling `nl2sql` checkout as a workspace member. The consumer accepts the `SELECT`, rejects `DELETE`, and binds `Real(42.5)` to the query's `?` placeholder. It checks the exact column order and typed row, then prints the following output. The database SHA-256 matches before and after the run.
+
+```text
+Accepted SELECT and rejected DELETE
+{"columns":["id","amount","note"],"rows":[[["Integer","9007199254740993"],["Real",42.5],["Null"]]],"truncated":false}
+```
+
 ### User-directory audit in sqlc_gen_moonbit
 
 The public fork of `mizchi/sqlc_gen_moonbit` runs the original Native SQLite workflow to create Alice and Bob, update Alice, and delete Bob. It then audits the resulting database through the public `young9682/nl2sql/planner` API at revision `af0c79c7f516dfb9da2e8c08d0a7cc67254c8b2d`. The audit binds the SQLite integer `1`, returns only Alice Smith (ID 1), and verifies that the database SHA-256 matches before and after the query.
