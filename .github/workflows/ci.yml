@@ -11,10 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install MoonBit toolchain
-        # The pinned SQL parser's prettyprinter dependency uses implicit trait methods.
-        run: curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- '0.10.20+65efd5b93'
+        run: curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc1+3c0520448'
       - name: Add moon to PATH
         run: echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Verify MoonBit compiler version
+        run: |
+          set -o pipefail
+          mkdir -p acceptance-logs
+          moon version --all | tee acceptance-logs/toolchain.log
+          grep -F 'moonc v1.0.0-rc1+3c0520448 ' acceptance-logs/toolchain.log
       - name: moon update (refresh registry index)
         run: moon update
       - name: moon fmt --check
@@ -23,6 +28,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev libssl-dev
+      - name: Build the complete module
+        run: |
+          set -o pipefail
+          moon build 2>&1 | tee acceptance-logs/build.log
+      - name: Run the SQL screening entry point
+        run: |
+          set -o pipefail
+          moon run cmd/main 2>&1 | tee acceptance-logs/sql-screening.log
+          grep -Fx 'OK       [SELECT id, email FROM users] (1 statement(s))' acceptance-logs/sql-screening.log
+          grep -Fx 'OK       [WITH big AS (SELECT * FROM orders) SELECT * FROM big] (1 statement(s))' acceptance-logs/sql-screening.log
+          grep -Fx 'OK       [SELECT 1; SELECT 2] (2 statement(s))' acceptance-logs/sql-screening.log
+          grep -Fx 'REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)' acceptance-logs/sql-screening.log
+          grep -Fx 'REJECTED [] -> no statements' acceptance-logs/sql-screening.log
+      - name: Upload rc1 acceptance logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbit-rc1-acceptance
+          path: acceptance-logs/
       - name: moon check (native)
         run: moon check --target native
       - name: moon test (native)

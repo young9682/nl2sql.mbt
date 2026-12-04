@@ -71,7 +71,7 @@ test "denied writes and connection operations leave the fixture unchanged" {
     load_error
     is Some(
       @sqlite.QueryError::Rejected(_)
-      | @sqlite.QueryError::SqliteError(1, _)
+      | @sqlite.QueryError::SqliteError(1, _),
     ),
   )
   let after = @sqlite.query(fixture, snapshot)
