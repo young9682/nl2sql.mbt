@@ -4,7 +4,74 @@
 
 `nl2sql` is a MoonBit library and Native CLI for asking natural-language questions about local SQLite data. It validates a structured query plan against the database catalog, compiles it to parameterized SQL, and returns the executed SQL, bindings, and typed rows as evidence.
 
-项目已通过申报审核，当前以 Native SQLite 库和 CLI 为主要验收路径。评委可从 [无密钥演示](#native-cli-demo) 开始，核对执行结果，再查看 [下游接入](#independent-moonbit-integration) 和 [真实模型评测](#compare-structured-planning-with-direct-sql)。WASM 扩展演示在 Node.js 上运行。
+项目以 Native SQLite 库和 CLI 为主要验收路径。也可查看下游项目接入、真实模型对照评测和 Node.js 上的 WASM 演示。
+
+## v0.1.1 修复与验收复现
+
+`v0.1.0` 在 MoonBit `1.0.0-rc1` 上构建失败。SQL 词法分析依赖 `sqlparser@0.5.2` 引入的 `prettyprinter@0.4.11` 使用了 rc1 已变更的 trait 方法调用方式。修复将该传递依赖约束到 `0.4.12`，恢复完整模块构建和 `moon run cmd/main` 筛查入口，并将两条命令加入固定 rc1 版本的 CI。[修复 PR](https://github.com/young9682/nl2sql.mbt/pull/22) · [修复前日志](docs/acceptance/moonbit-rc1/before.log) · [修复后日志](docs/acceptance/moonbit-rc1/after.log)
+
+发布标签 `v0.1.1` 指向 `e17363b`。该提交在 Ubuntu CI 上使用 MoonBit `1.0.0-rc1+3c0520448` 跑完全部检查。[GitHub Release](https://github.com/young9682/nl2sql.mbt/releases/tag/v0.1.1) · [Mooncakes 0.1.1](https://mooncakes.io/docs/young9682/nl2sql@0.1.1) · [发布提交的 Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/47329716546/job/145029942464)
+
+| 验收项 | 实测结果 |
+| --- | --- |
+| 完整模块与 SQL 筛查 | `moon build`、`moon run cmd/main` 均通过。示例放行 `SELECT` 和只读 CTE，拒绝 `DELETE` 和空输入。 |
+| 无密钥 Native CLI | 默认汇总返回 `林 50`、`Sam 20`。Windows x64 本地复跑同时核对了空结果、截断和拒答。 |
+| 固定回复回放 | 开发题集在结构化计划和直接 SQL 路径上各通过 8/8，独立博物馆题集各通过 20/20。真实模型对照数据见 [M3 报告](eval/live-model-report.md)。 |
+| Mooncakes 独立安装 | Windows x64 新项目通过 `moon add young9682/nl2sql@0.1.1` 安装。参数化查询返回整数订单号 `9007199254740993`、实数 `42.5` 和 `NULL` 备注，数据库 SHA-256 前后一致。 |
+| WasmGC / JS | 两种构建在无模型配置下通过，8 个固定样例输出一致，3 项 Node.js 测试通过。 |
+| 第三方用户目录审计 | Windows x64 上，公开 fork 使用固定的 `nl2sql` 提交 `7697577`。写入流程先创建 Alice 和 Bob、更新 Alice 并删除 Bob。随后只读审计绑定整数 `1`，仅返回 Alice Smith，审计前后数据库 SHA-256 一致。[审计提交](https://github.com/young9682/sqlc_gen_moonbit/commit/3978deec742e78d45bbc787d34351fb5d19cd1a6) · [查询结果](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [版本与校验和](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json) · [Windows 复现命令](#user-directory-audit-in-sqlc_gen_moonbit) |
+
+### 从 v0.1.1 标签复现
+
+在 Ubuntu 上安装原生构建依赖和 CI 使用的编译器。然后从干净检出运行构建、筛查、演示和回放。
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential git curl libsqlite3-dev libssl-dev
+curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc1+3c0520448'
+export PATH="$HOME/.moon/bin:$PATH"
+moon version --all
+
+git clone --branch v0.1.1 --depth 1 https://github.com/young9682/nl2sql.mbt.git nl2sql-v0.1.1
+cd nl2sql-v0.1.1
+moon update
+unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+moon build
+moon run cmd/main
+moon run --quiet --target native cmd/nl2sql -- --demo
+moon run --quiet --target native cmd/eval -- --fixture
+moon run --quiet --target native cmd/eval -- --fixture --holdout
+```
+
+安装 Node.js 24.2 或更高版本后，在同一检出复现 WasmGC / JS。
+
+```bash
+npm ci --prefix examples/wasm-demo --ignore-scripts
+moon build --target wasm-gc --release examples/wasm-demo
+moon build --target js --release examples/wasm-demo
+node examples/wasm-demo/demo.mjs
+node examples/wasm-demo/demo.mjs --target js
+node --test examples/wasm-demo/demo.test.mjs
+```
+
+### 从 Mooncakes 独立安装并查询
+
+从发布标签的仓库根目录执行。新项目只复制示例调用代码和 SQLite 样例库，`moon tree` 应显示从注册表解析的 `young9682/nl2sql@0.1.1`。Windows 可使用带 MSVC 环境的 Git Bash。
+
+```bash
+consumer="$(mktemp -d)/registry-consumer"
+moon new "$consumer" --user young9682 --name registry-consumer
+cp examples/rc1-consumer/{moon.pkg,main.mbt} "$consumer/cmd/main/"
+cp sqlite/fixtures/orders.db "$consumer/"
+cd "$consumer"
+moon add young9682/nl2sql@0.1.1
+moon tree
+before="$(sha256sum orders.db)"
+moon run --quiet --target native cmd/main
+test "$before" = "$(sha256sum orders.db)" && printf '%s\n' 'SQLite SHA-256 unchanged'
+```
+
+输出应包含 `Accepted SELECT and rejected DELETE`、一行类型化的查询结果和 `SQLite SHA-256 unchanged`。
 
 ## Native CLI demo
 
@@ -113,15 +180,13 @@ Accepted SELECT and rejected DELETE
 
 The public fork of `mizchi/sqlc_gen_moonbit` runs the original Native SQLite workflow to create Alice and Bob, update Alice, and delete Bob. On MoonBit `v1.0.0-rc1+3c0520448`, the audit used the public `young9682/nl2sql/planner` API from `main` at `7697577c525de2b2ac39d53231639b183bc6e11d`. The query bound the SQLite integer `1` and returned only Alice Smith (ID 1, `alice.smith@example.com`). The database SHA-256 matched before and after the audit. [Recorded query and rows](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [Compiler, revision, and checksums](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json)
 
-From the `nl2sql` repository root, use PowerShell 7.4 or later with Git, the same rc1 toolchain, MSVC, and the Windows SDK. Set `-SqliteSdk` to a directory containing `include/sqlite3.h`, `lib/sqlite3.lib`, and `bin/sqlite3.dll`. The patch updates the verifier's `nl2sql` pin and adapts the extracted `mizchi/sqlite@0.2.1` manifest for rc1 after checking the archive checksum. The verifier supplies a fixed model reply and needs no API key. [Public fork base](https://github.com/young9682/sqlc_gen_moonbit/tree/d4c44ca0105d4c176a3875628669e74dddcad230) · [rc1 verifier patch](docs/acceptance/moonbit-rc1/sqlc-account-audit.patch)
+Use PowerShell 7.4 or later with Git, the same rc1 toolchain, MSVC, and the Windows SDK. Set `-SqliteSdk` to a directory containing `include/sqlite3.h`, `lib/sqlite3.lib`, and `bin/sqlite3.dll`. The public audit commit pins `nl2sql` and adapts the extracted `mizchi/sqlite@0.2.1` manifest for rc1 after checking the archive checksum. The verifier supplies a fixed model reply and needs no API key. [Public audit commit](https://github.com/young9682/sqlc_gen_moonbit/commit/3978deec742e78d45bbc787d34351fb5d19cd1a6) · [rc1 verifier patch](docs/acceptance/moonbit-rc1/sqlc-account-audit.patch)
 
 ```powershell
 moon version --all
-$patch = (Resolve-Path docs/acceptance/moonbit-rc1/sqlc-account-audit.patch).Path
 $audit = Join-Path ([IO.Path]::GetTempPath()) ('sqlc-audit-' + [guid]::NewGuid())
 git clone --branch codex/nl2sql-account-audit https://github.com/young9682/sqlc_gen_moonbit.git $audit
-git -C $audit checkout --detach d4c44ca0105d4c176a3875628669e74dddcad230
-git -C $audit apply $patch
+git -C $audit checkout --detach 3978deec742e78d45bbc787d34351fb5d19cd1a6
 & (Join-Path $audit 'examples/sqlite_native/verify-nl2sql.ps1') -SqliteSdk 'C:\path\to\environment\Library'
 ```
 
