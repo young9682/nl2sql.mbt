@@ -8,7 +8,7 @@
 
 ## Native CLI demo
 
-Use the MoonBit compiler `v0.10.20+65efd5b93` used by CI. On Ubuntu, install a C compiler, `libsqlite3-dev`, and `libssl-dev`. On Windows, install the MSVC C++ build tools and Windows SDK. Catalog inspection requires SQLite 3.37 or later.
+Use the MoonBit compiler `v1.0.0-rc1+3c0520448` used by CI. On Ubuntu, install a C compiler, `libsqlite3-dev`, and `libssl-dev`. On Windows, install the MSVC C++ build tools and Windows SDK. Catalog inspection requires SQLite 3.37 or later.
 
 From a fresh checkout, run the commands below from the repository root. After the dependencies resolve, the demo replays a fixed model reply and executes a real read-only query on the bundled SQLite database without an endpoint or API key.
 
@@ -210,7 +210,18 @@ The tests launch the WasmGC demo with model settings unset, compare both builds 
 
 ## Schema and SQL screening demo
 
-From a checkout, run the schema and SQL screening demo with `moon run cmd/main`. Run the core tests with `moon test --target wasm`.
+From a clean checkout with the [Native prerequisites](#native-cli-demo), build the complete module and run the schema and SQL screening demo.
+
+```bash
+moon version --all
+moon update
+moon build
+moon run cmd/main
+```
+
+The demo prints the sample schema, accepts the `SELECT` and `WITH … SELECT` examples, and rejects `DELETE`, `DROP TABLE`, and empty input. CI checks both commands on the pinned compiler and uploads their logs. Run the portable core tests with `moon test --target wasm`.
+
+On MoonBit rc1, `v0.1.0` failed to compile `prettyprinter@0.4.11`, which was pulled in by `sqlparser@0.5.2`. The updated module resolves `prettyprinter@0.4.12` and keeps the same SQL lexer and public screening API. The logs use fresh Windows x64 checkouts with an isolated toolchain and shared package cache. Local paths in the logs are abbreviated. [Before the fix](docs/acceptance/moonbit-rc1/before.log) · [After the fix](docs/acceptance/moonbit-rc1/after.log)
 
 After the first package release, add the library to a MoonBit project with the following command.
 

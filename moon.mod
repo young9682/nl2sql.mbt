@@ -27,6 +27,8 @@ description = "MoonBit data Q&A engine with native read-only SQLite execution."
 
 import {
   "moonbit-community/sqlparser@0.5.2",
+  // Keep sqlparser on the prettyprinter release compatible with MoonBit 1.0 RC1.
+  "moonbit-community/prettyprinter@0.4.12",
   "moonbitlang/async@0.22.5",
 }
 

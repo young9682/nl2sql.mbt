@@ -169,7 +169,7 @@ pub async fn review_text_filter(
   }
   if fields.get("select")
     is Some(
-      Array([Array([String("Column"), { "column": String(output), .. }])])
+      Array([Array([String("Column"), { "column": String(output), .. }])]),
     ) {
     if columns.contains(output) {
       context["return_column"] = Json::string(output)

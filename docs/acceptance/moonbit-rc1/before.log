@@ -1,0 +1,172 @@
+Windows x64 | clean checkout
+8b127239a38cd6ed28cb81f211185992d3f58fad
+PS> moon version --all
+moon 0.1.20261126 (ccd306a 2026-11-26) <moon-home>\bin\moon.exe
+moonc v1.0.0-rc1+3c0520448 (2026-11-26) <moon-home>\bin\moonc.exe
+moonrun 0.1.20261126 (ccd306a 2026-11-26) <moon-home>\bin\moonrun.exe
+exit=0
+PS> moon tree
+young9682/nl2sql@0.1.0 (local <checkout>):
+├─ moonbit-community/sqlparser -> moonbit-community/sqlparser@0.5.2
+│  ├─ moonbit-community/prettyprinter -> moonbit-community/prettyprinter@0.4.11
+│  └─ moonbitlang/x -> moonbitlang/x@0.5.5
+└─ moonbitlang/async -> moonbitlang/async@0.22.5
+exit=0
+PS> moon build
+Downloading moonbit-community/prettyprinter@0.4.11
+Downloading moonbit-community/sqlparser@0.5.2
+Downloading moonbitlang/x@0.5.5
+Downloading moonbitlang/async@0.22.5
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `young9682/nl2sql` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: `link.wasm-gc.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+Warning: `link.js.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+watch_kqueue.c
+watch_inotify.c
+io_unix.c
+kqueue.c
+openssl.c
+epoll.c
+stub.c
+stub.c
+c_buffer.c
+epoll.c
+stub.c
+watch_windows.c
+stub.c
+io_unix.c
+stub.c
+event_bus.c
+dir.c
+fs.c
+<checkout>\.mooncakes\moonbitlang\async\src\internal\event_loop\fs.c(32): warning C4005: “EINVAL”: 宏重定义
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\errno.h(78): note: 参见“EINVAL”的前一个定义
+io_windows.c
+stub.c
+schannel.c
+iocp.c
+signal.c
+process.c
+stdio.c
+stub.c
+thread_pool.c
+openssl.c
+kqueue.c
+socket.c
+watch_inotify.c
+watch_kqueue.c
+runtime.c
+utf.c
+dir.c
+env.c
+event_bus.c
+fd_util.c
+backtrace.c
+iocp.c
+io_windows.c
+process.c
+fs.c
+signal.c
+schannel.c
+sync_io.c
+stdio.c
+sqlite.c
+thread_pool.c
+watch_windows.c
+socket.c
+tty.c
+  正在创建库 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.lib 和对象 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exp
+  正在创建库 <checkout>\_build\native\debug\build\cmd\eval\eval.lib 和对象 <checkout>\_build\native\debug\build\cmd\eval\eval.exp
+Error: [4015]
+     ╭─[ <checkout>\.mooncakes\moonbit-community\prettyprinter\logger.mbt:133:43 ]
+     │
+ 133 │       text(p.0) + text(":") + space + p.1.pretty()
+     │                                           ───┬──
+     │                                              ╰──── Type Document has no method pretty.
+  (hint: did you mean `Pretty::pretty`? `impl` cannot be invoked directly as method unless explicitly promoted via `extend`)
+─────╯
+Warning: [0020]
+     ╭─[ <checkout>\cmd\eval\main.mbt:266:9 ]
+     │
+ 266 │         max_nesting_depth=32,
+     │         ────────┬────────
+     │                 ╰────────── Warning (deprecated):
+─────╯
+Warning: [0029]
+   ╭─[ <checkout>\cmd\eval\moon.pkg:2:3 ]
+   │
+ 2 │   "moonbitlang/async",
+   │   ─────────┬─────────
+   │            ╰─────────── Warning (unused_package): Unused package 'moonbitlang/async'
+───╯
+Warning: [0029]
+   ╭─[ <checkout>\cmd\nl2sql\moon.pkg:2:3 ]
+   │
+ 2 │   "moonbitlang/async",
+   │   ─────────┬─────────
+   │            ╰─────────── Warning (unused_package): Unused package 'moonbitlang/async'
+───╯
+Warning: [0020]
+    ╭─[ <checkout>\plan\reply.mbt:24:5 ]
+    │
+ 24 │     max_nesting_depth=32,
+    │     ────────┬────────
+    │             ╰────────── Warning (deprecated):
+────╯
+Warning: [0020]
+    ╭─[ <checkout>\plan\reply.mbt:66:41 ]
+    │
+ 66 │       let parsed = @json.parse(decimal, max_nesting_depth=1) catch {
+    │                                         ────────┬────────
+    │                                                 ╰────────── Warning (deprecated):
+────╯
+Warning: [0020]
+   ╭─[ <checkout>\plan\route.mbt:9:15 ]
+   │
+ 9 │     endpoints.add(column.table)
+   │               ─┬─
+   │                ╰─── Warning (deprecated): Use `insert` instead
+───╯
+Warning: [0020]
+    ╭─[ <checkout>\plan\route.mbt:14:19 ]
+    │
+ 14 │         endpoints.add(column.table)
+    │                   ─┬─
+    │                    ╰─── Warning (deprecated): Use `insert` instead
+────╯
+Warning: [0020]
+     ╭─[ <checkout>\planner\answerability.mbt:144:5 ]
+     │
+ 144 │     max_nesting_depth=32,
+     │     ────────┬────────
+     │             ╰────────── Warning (deprecated):
+─────╯
+Warning: [0020]
+     ╭─[ <checkout>\planner\filter.mbt:146:5 ]
+     │
+ 146 │     max_nesting_depth=32,
+     │     ────────┬────────
+     │             ╰────────── Warning (deprecated):
+─────╯
+Warning: [0020]
+     ╭─[ <checkout>\planner\filter.mbt:185:5 ]
+     │
+ 185 │     max_nesting_depth=8,
+     │     ────────┬────────
+     │             ╰────────── Warning (deprecated):
+─────╯
+Failed with 10 warnings, 1 errors.
+Error: failed when building project
+exit=-1
+PS> moon run cmd/main
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `young9682/nl2sql` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: `link.wasm-gc.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+Warning: `link.js.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+Error: [4015]
+     ╭─[ <checkout>\.mooncakes\moonbit-community\prettyprinter\logger.mbt:133:43 ]
+     │
+ 133 │       text(p.0) + text(":") + space + p.1.pretty()
+     │                                           ───┬──
+     │                                              ╰──── Type Document has no method pretty.
+  (hint: did you mean `Pretty::pretty`? `impl` cannot be invoked directly as method unless explicitly promoted via `extend`)
+─────╯
+exit=1

@@ -1,0 +1,174 @@
+Windows x64 | clean checkout
+dee43c20f236594f06b90d574aad1d37fa061a6d
+PS> moon version --all
+moon 0.1.20261126 (ccd306a 2026-11-26) <moon-home>\bin\moon.exe
+moonc v1.0.0-rc1+3c0520448 (2026-11-26) <moon-home>\bin\moonc.exe
+moonrun 0.1.20261126 (ccd306a 2026-11-26) <moon-home>\bin\moonrun.exe
+exit=0
+PS> moon tree
+young9682/nl2sql@0.1.0 (local <checkout>):
+├─ moonbit-community/prettyprinter -> moonbit-community/prettyprinter@0.4.12
+├─ moonbit-community/sqlparser -> moonbit-community/sqlparser@0.5.2
+│  ├─ moonbit-community/prettyprinter -> moonbit-community/prettyprinter@0.4.12
+│  └─ moonbitlang/x -> moonbitlang/x@0.5.5
+└─ moonbitlang/async -> moonbitlang/async@0.22.5
+exit=0
+PS> moon build
+Using cached moonbitlang/x@0.5.5
+Using cached moonbitlang/async@0.22.5
+Using cached moonbit-community/sqlparser@0.5.2
+Using cached moonbit-community/prettyprinter@0.4.12
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `young9682/nl2sql` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: `link.wasm-gc.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+Warning: `link.js.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+openssl.c
+watch_inotify.c
+io_unix.c
+watch_kqueue.c
+epoll.c
+stub.c
+kqueue.c
+stub.c
+c_buffer.c
+epoll.c
+io_unix.c
+event_bus.c
+fs.c
+<checkout>\.mooncakes\moonbitlang\async\src\internal\event_loop\fs.c(32): warning C4005: “EINVAL”: 宏重定义
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\errno.h(78): note: 参见“EINVAL”的前一个定义
+iocp.c
+process.c
+io_windows.c
+schannel.c
+stub.c
+stub.c
+stub.c
+dir.c
+stdio.c
+signal.c
+thread_pool.c
+watch_windows.c
+stub.c
+socket.c
+openssl.c
+kqueue.c
+stub.c
+watch_kqueue.c
+watch_inotify.c
+dir.c
+event_bus.c
+runtime.c
+utf.c
+env.c
+backtrace.c
+fd_util.c
+fs.c
+io_windows.c
+iocp.c
+schannel.c
+signal.c
+process.c
+stdio.c
+sync_io.c
+tty.c
+watch_windows.c
+socket.c
+thread_pool.c
+sqlite.c
+  正在创建库 <checkout>\_build\native\debug\build\cmd\main\main.lib 和对象 <checkout>\_build\native\debug\build\cmd\main\main.exp
+  正在创建库 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.lib 和对象 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exp
+  正在创建库 <checkout>\_build\native\debug\build\cmd\eval\eval.lib 和对象 <checkout>\_build\native\debug\build\cmd\eval\eval.exp
+Warning: [0020]
+     ╭─[ <checkout>\cmd\eval\main.mbt:266:9 ]
+     │
+ 266 │         max_nesting_depth=32,
+     │         ────────┬────────
+     │                 ╰────────── Warning (deprecated):
+─────╯
+Warning: [0029]
+   ╭─[ <checkout>\cmd\eval\moon.pkg:2:3 ]
+   │
+ 2 │   "moonbitlang/async",
+   │   ─────────┬─────────
+   │            ╰─────────── Warning (unused_package): Unused package 'moonbitlang/async'
+───╯
+Warning: [0029]
+   ╭─[ <checkout>\cmd\nl2sql\moon.pkg:2:3 ]
+   │
+ 2 │   "moonbitlang/async",
+   │   ─────────┬─────────
+   │            ╰─────────── Warning (unused_package): Unused package 'moonbitlang/async'
+───╯
+Warning: [0020]
+    ╭─[ <checkout>\plan\reply.mbt:24:5 ]
+    │
+ 24 │     max_nesting_depth=32,
+    │     ────────┬────────
+    │             ╰────────── Warning (deprecated):
+────╯
+Warning: [0020]
+    ╭─[ <checkout>\plan\reply.mbt:66:41 ]
+    │
+ 66 │       let parsed = @json.parse(decimal, max_nesting_depth=1) catch {
+    │                                         ────────┬────────
+    │                                                 ╰────────── Warning (deprecated):
+────╯
+Warning: [0020]
+   ╭─[ <checkout>\plan\route.mbt:9:15 ]
+   │
+ 9 │     endpoints.add(column.table)
+   │               ─┬─
+   │                ╰─── Warning (deprecated): Use `insert` instead
+───╯
+Warning: [0020]
+    ╭─[ <checkout>\plan\route.mbt:14:19 ]
+    │
+ 14 │         endpoints.add(column.table)
+    │                   ─┬─
+    │                    ╰─── Warning (deprecated): Use `insert` instead
+────╯
+Warning: [0020]
+     ╭─[ <checkout>\planner\answerability.mbt:144:5 ]
+     │
+ 144 │     max_nesting_depth=32,
+     │     ────────┬────────
+     │             ╰────────── Warning (deprecated):
+─────╯
+Warning: [0020]
+     ╭─[ <checkout>\planner\filter.mbt:146:5 ]
+     │
+ 146 │     max_nesting_depth=32,
+     │     ────────┬────────
+     │             ╰────────── Warning (deprecated):
+─────╯
+Warning: [0020]
+     ╭─[ <checkout>\planner\filter.mbt:185:5 ]
+     │
+ 185 │     max_nesting_depth=8,
+     │     ────────┬────────
+     │             ╰────────── Warning (deprecated):
+─────╯
+Finished. moon: ran 103 tasks, now up to date (10 warnings, 0 errors)
+Artifacts:
+  young9682/nl2sql/cmd/eval    native  <checkout>\_build\native\debug\build\cmd\eval\eval.exe
+  young9682/nl2sql/cmd/main    native  <checkout>\_build\native\debug\build\cmd\main\main.exe
+  young9682/nl2sql/cmd/nl2sql  native  <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exe
+exit=0
+PS> moon run cmd/main
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `young9682/nl2sql` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: `link.wasm-gc.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+Warning: `link.js.exports` is deprecated; use `#export_name` attributes in MoonBit source instead.
+table users(id: INTEGER, pk, email: TEXT, not null, created_at: TEXT)
+table orders(id: INTEGER, pk, user_id: INTEGER, not null, amount: REAL, not null)
+
+CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, created_at TEXT)
+CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, amount REAL NOT NULL)
+
+OK       [SELECT id, email FROM users] (1 statement(s))
+OK       [WITH big AS (SELECT * FROM orders) SELECT * FROM big] (1 statement(s))
+OK       [SELECT 1; SELECT 2] (2 statement(s))
+REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)
+REJECTED [DROP TABLE orders] -> statement 1: not a read-only query (starts with Drop)
+REJECTED [SELEC * FRMO users] -> statement 1: not a read-only query (starts with identifier 'selec')
+REJECTED [] -> no statements
+exit=0
