@@ -279,10 +279,10 @@ The demo prints the sample schema, accepts the `SELECT` and `WITH … SELECT` ex
 
 On MoonBit rc1, `v0.1.0` failed to compile `prettyprinter@0.4.11`, which was pulled in by `sqlparser@0.5.2`. The updated module resolves `prettyprinter@0.4.12` and keeps the same SQL lexer and public screening API. The logs use fresh Windows x64 checkouts with an isolated toolchain and shared package cache. Local paths in the logs are abbreviated. [Before the fix](docs/acceptance/moonbit-rc1/before.log) · [After the fix](docs/acceptance/moonbit-rc1/after.log)
 
-After the first package release, add the library to a MoonBit project with the following command.
+To install the rc1-compatible release from Mooncakes, run this command from a MoonBit project.
 
 ```bash
-moon add young9682/nl2sql
+moon add young9682/nl2sql@0.1.1
 ```
 
 ```moonbit
