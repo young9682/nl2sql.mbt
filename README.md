@@ -365,9 +365,9 @@ moon run cmd/main
 
 The demo prints the sample schema, accepts the `SELECT` and `WITH … SELECT` examples, and rejects `DELETE`, `DROP TABLE`, and empty input. CI checks both commands on the pinned compiler and uploads their logs. Run the portable core tests with `moon test --target wasm`.
 
-On MoonBit rc1, `v0.1.0` failed to compile `prettyprinter@0.4.11`, which was pulled in by `sqlparser@0.5.2`. The updated module resolves `prettyprinter@0.4.12` and keeps the same SQL lexer and public screening API. The logs use fresh Windows x64 checkouts with an isolated toolchain and shared package cache. Local paths in the logs are abbreviated. [Before the fix](docs/acceptance/moonbit-rc1/before.log) · [After the fix](docs/acceptance/moonbit-rc1/after.log)
+On MoonBit rc1, `v0.1.0` failed to compile `prettyprinter@0.4.11`, pulled in by `sqlparser@0.5.2`. `v0.1.1` pinned `prettyprinter@0.4.12`, which only helps a build that already resolved that version. `v0.1.2` drops the dependency and lexes SQL inside `sqlcheck`. The two logs below stay as the record of the failure and of the interim pin; the v0.1.2 evidence is the dependency graph. [Before the fix](docs/acceptance/moonbit-rc1/before.log) · [After the fix](docs/acceptance/moonbit-rc1/after.log) · [v0.1.2 dependency graph](docs/acceptance/dependency-graph.log)
 
-To install the rc1-compatible release from Mooncakes, run this command from a MoonBit project.
+To install the published release from Mooncakes, run this command from a MoonBit project. The release that removes the SQL-parser dependency is `0.1.2`, which is not published yet.
 
 ```bash
 moon add young9682/nl2sql@0.1.1
@@ -386,7 +386,7 @@ let check = @sqlcheck.check_read_only("DELETE FROM users")
 ## Known limitations (M1)
 
 - `sqlcheck.check_read_only` checks the first token of each statement. A malformed `SELECT` can pass, and SQLite allows `WITH` before write operations. The native query API enforces its policy in SQLite. [SQLite WITH clause](https://www.sqlite.org/lang_with.html#overview)
-- `moonbit-community/sqlparser@0.5.2` has a known index-out-of-bounds panic in `Parser::parse_table_ref` on queries with `FROM <table>`. M1 uses the lexer while AST-level validation is deferred. [sqlparser package](https://mooncakes.io/docs/moonbit-community/sqlparser)
+- `sqlcheck.check_read_only` lexes the script itself and inspects the first token of each statement; it does not parse SQL, so the AST-level checks remain deferred. `v0.1.1` and earlier delegated that lexing to `moonbit-community/sqlparser@0.5.2`, whose transitive `prettyprinter@0.4.11` does not compile on MoonBit 1.0.0-rc1. [sqlparser package](https://mooncakes.io/docs/moonbit-community/sqlparser)
 
 ## Design principles
 
@@ -405,7 +405,7 @@ M4 defines the Native acceptance scope and M5 covers the Node.js WASM extension.
 
 ### M1 · SQL screening (complete)
 
-- **Deliverables** include `sqlcheck.check_read_only` and a CLI demonstration using the `moonbit-community/sqlparser` lexer.
+- **Deliverables** include `sqlcheck.check_read_only`, its own tokenizer, and a CLI demonstration.
 - **Acceptance** requires tests for `SELECT`, CTE queries, and statement splitting, including semicolons inside strings. Empty input and statements beginning with write or DDL keywords must be rejected with a reason. This stage provides the token check described in [Known limitations](#known-limitations-m1).
 
 ### M2 · Native SQLite library (implemented)
