@@ -27,22 +27,50 @@ Artifacts:
   young9682/nl2sql/cmd/eval    native  <checkout>\_build\native\debug\build\cmd\eval\eval.exe
   young9682/nl2sql/cmd/main    native  <checkout>\_build\native\debug\build\cmd\main\main.exe
   young9682/nl2sql/cmd/nl2sql  native  <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exe
-正在创建库 <checkout>\_build\native\debug\build\cmd\main\main.lib 和对象 <checkout>\_build\native\debug\build\cmd\main\main.exp
+kqueue.c
+epoll.c
+watch_inotify.c
+watch_kqueue.c
+openssl.c
+io_unix.c
+stub.c
+stub.c
+event_bus.c
+iocp.c
+stub.c
+stub.c
+stdio.c
+stub.c
+watch_windows.c
+process.c
+dir.c
+schannel.c
+io_windows.c
+signal.c
+fs.c
+<checkout>\.mooncakes\moonbitlang\async\src\internal\event_loop\fs.c(32): warning C4005: “EINVAL”: 宏重定义
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\errno.h(78): note: 参见“EINVAL”的前一个定义
+thread_pool.c
+stub.c
+socket.c
+stub.c
+  正在创建库 <checkout>\_build\native\debug\build\cmd\main\main.lib 和对象 <checkout>\_build\native\debug\build\cmd\main\main.exp
+sqlite.c
   正在创建库 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.lib 和对象 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exp
   正在创建库 <checkout>\_build\native\debug\build\cmd\eval\eval.lib 和对象 <checkout>\_build\native\debug\build\cmd\eval\eval.exp
-Finished. moon: ran 14 tasks, now up to date
+Finished. moon: ran 74 tasks, now up to date
 exit=0
 
 $ moon check
-Finished. moon: no work to do
+Finished. moon: ran 4 tasks, now up to date
 exit=0
 
 $ moon test --target native
-Total tests: 79, passed: 79, failed: 0.
+Total tests: 86, passed: 86, failed: 0.
 exit=0
 
 $ moon test --target wasm
-Total tests: 38, passed: 38, failed: 0.
+Total tests: 45, passed: 45, failed: 0.
 exit=0
 
 $ moon run cmd/main
