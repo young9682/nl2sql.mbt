@@ -25,7 +25,7 @@ young9682/nl2sql@0.1.2 (local ...):
 
 词法器保留原有判定语义：按分号切分语句，每条语句的首个 token 必须是 `SELECT` 或 `WITH`。字符串、注释、双引号与 `[...]` 引号标识符都是单个 token，字符串里的分号不会切断语句；未闭合的字符串或块注释按词法错误拒答。语句种类判定只看首个 token，因此不需要完整 AST。
 
-本地验证（Windows x64，`moon 0.1.20261104` / `moonc v0.10.20`）：Native 测试 79/79、Wasm 测试 38/38，`cmd/main` 的 7 条筛查输出与 v0.1.1 逐行一致，两套题集回放和无密钥 demo 结果不变。[依赖图与筛查记录](docs/acceptance/dependency-graph.log) · rc1 复核由固定 `1.0.0-rc1` 的 CI 执行，并在构建前断言依赖图不含注册表 SQL 解析器
+本地验证（Windows x64，`moon 0.1.20261104` / `moonc v0.10.20`）：Native 测试 79/79、Wasm 测试 38/38，两套题集回放和无密钥 demo 结果不变。`cmd/main` 的 11 行输出与 v0.1.1 相同，唯一差异是非关键字标识符在拒答提示里保留原文大小写（`SELEC` 而非旧词法器归一化后的 `selec`）；CI 断言的 5 条筛查行不受影响。[依赖图与筛查记录](docs/acceptance/dependency-graph.log) · rc1 复核由固定 `1.0.0-rc1` 的 CI 执行，并在构建前断言依赖图不含注册表 SQL 解析器
 
 ## v0.1.1 修复与验收复现
 
