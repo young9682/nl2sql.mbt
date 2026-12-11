@@ -193,3 +193,64 @@ test "non-ASCII identifiers are identifiers" {
   assert_true(!check.ok)
   assert_true(check.reason.contains("identifier"))
 }
+
+///|
+test "semicolons inside block comments and brackets stay inside one statement" {
+  let block = @sqlcheck.check_read_only("SELECT 1 /* x; */")
+  assert_true(block.ok)
+  assert_eq(block.statements, 1)
+  let bracket = @sqlcheck.check_read_only("SELECT [a;b] FROM t")
+  assert_true(bracket.ok)
+  assert_eq(bracket.statements, 1)
+}
+
+///|
+test "operators and parameters are not mistaken for statement kinds" {
+  let concat = @sqlcheck.check_read_only("SELECT a || b FROM t")
+  assert_true(concat.ok)
+  let param = @sqlcheck.check_read_only("SELECT * FROM t WHERE id = $id")
+  assert_true(param.ok)
+}
+
+///|
+test "a CRLF after the semicolon does not reject the script" {
+  let one = @sqlcheck.check_read_only("SELECT 1;\r\n")
+  assert_true(one.ok)
+  assert_eq(one.statements, 1)
+  let two = @sqlcheck.check_read_only("SELECT 1;\r\nSELECT 2\r\n")
+  assert_true(two.ok)
+  assert_eq(two.statements, 2)
+}
+
+///|
+test "quotes inside a line comment are inert" {
+  let check = @sqlcheck.check_read_only("SELECT 1 -- it's fine\n")
+  assert_true(check.ok)
+  assert_eq(check.statements, 1)
+}
+
+///|
+test "a line comment ends at a newline, as in SQLite" {
+  // A bare CR does not end the comment, so the whole script stays commented out.
+  let check = @sqlcheck.check_read_only("-- c\rSELECT 1")
+  assert_true(!check.ok)
+  assert_eq(check.reason, "no statements")
+}
+
+///|
+test "rejection reasons keep the source spelling of an identifier" {
+  let check = @sqlcheck.check_read_only("SELEC * FRMO users")
+  assert_true(check.reason.contains("identifier 'SELEC'"))
+}
+
+///|
+test "a WITH-prefixed write passes the gate and is left to the SQLite layer" {
+  // Statement kind is decided by the first token only, which is also what the
+  // previous sqlparser-based gate did. `sqlite/query_test.mbt` pins that the
+  // authorizer rejects this shape at execution time.
+  let check = @sqlcheck.check_read_only(
+    "WITH x AS (SELECT 1) DELETE FROM users",
+  )
+  assert_true(check.ok)
+  assert_eq(check.statements, 1)
+}

@@ -285,6 +285,10 @@ fn starts_number(chars : Array[Char], i : Int32) -> Bool {
 }
 
 ///|
+/// Scope: this lexer decides statement kind only. It does not normalize or
+/// case-fold identifiers, does not nest block comments, and ends a `--` comment
+/// at `'\n'` exactly as SQLite does, so a bare `'\r'` does not end one. Anything
+/// it cannot lex fails closed instead of guessing.
 /// Splits `sql` into tokens, dropping whitespace and comments. A quoted run is
 /// one token, so a semicolon inside a string never splits a statement, and a
 /// doubled quote inside a string is an escaped quote rather than its end.
