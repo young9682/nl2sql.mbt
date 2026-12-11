@@ -6,6 +6,27 @@
 
 项目以 Native SQLite 库和 CLI 为主要验收路径。也可查看下游项目接入、真实模型对照评测和 Node.js 上的 WASM 演示。
 
+## v0.1.2：移除 SQL 解析依赖
+
+`v0.1.1` 的修复依赖一条版本声明：模块额外引入 `prettyprinter@0.4.12`，指望它顶掉 `sqlparser@0.5.2` 声明的 `0.4.11`。`0.4.11` 在 rc1 上无法编译（`logger.mbt` 直接调用 trait 方法，rc1 要求用 `extend` 提升），而这条声明是否生效，取决于解析器如何处理根模块与传递依赖的版本叠加。干净检出因此仍可能解析到 `0.4.11`，让完整模块构建和 `cmd/main` 筛查入口一起失败。[修复前日志](docs/acceptance/moonbit-rc1/before.log) 记录的正是这个失败。
+
+本版不再依赖版本叠加：`sqlcheck` 自带词法分析器，模块不再引用任何注册表 SQL 解析器。
+
+| 项 | v0.1.1 | v0.1.2 |
+| --- | --- | --- |
+| 注册表依赖 | `sqlparser`、`prettyprinter`、`async` | 仅 `async` |
+| `moon tree` | 两层，含 `prettyprinter@0.4.11` 待解析 | 一行 |
+| 筛查入口 | 复用第三方词法器 | 自带词法器，无外部解析依赖 |
+
+```text
+young9682/nl2sql@0.1.2 (local ...):
+└─ moonbitlang/async -> moonbitlang/async@0.22.5
+```
+
+词法器保留原有判定语义：按分号切分语句，每条语句的首个 token 必须是 `SELECT` 或 `WITH`。字符串、注释、双引号与 `[...]` 引号标识符都是单个 token，字符串里的分号不会切断语句；未闭合的字符串或块注释按词法错误拒答。语句种类判定只看首个 token，因此不需要完整 AST。
+
+本地验证（Windows x64，`moon 0.1.20261104` / `moonc v0.10.20`）：Native 测试 79/79、Wasm 测试 38/38，`cmd/main` 的 7 条筛查输出与 v0.1.1 逐行一致，两套题集回放和无密钥 demo 结果不变。[依赖图与筛查记录](docs/acceptance/dependency-graph.log) · rc1 复核由固定 `1.0.0-rc1` 的 CI 执行，并在构建前断言依赖图不含注册表 SQL 解析器
+
 ## v0.1.1 修复与验收复现
 
 `v0.1.0` 在 MoonBit `1.0.0-rc1` 上构建失败。SQL 词法分析依赖 `sqlparser@0.5.2` 引入的 `prettyprinter@0.4.11` 使用了 rc1 已变更的 trait 方法调用方式。修复将该传递依赖约束到 `0.4.12`，恢复完整模块构建和 `moon run cmd/main` 筛查入口，并将两条命令加入固定 rc1 版本的 CI。[修复 PR](https://github.com/young9682/nl2sql.mbt/pull/22) · [修复前日志](docs/acceptance/moonbit-rc1/before.log) · [修复后日志](docs/acceptance/moonbit-rc1/after.log)

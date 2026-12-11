@@ -22,6 +22,16 @@ jobs:
           grep -F 'moonc v1.0.0-rc1+3c0520448 ' acceptance-logs/toolchain.log
       - name: moon update (refresh registry index)
         run: moon update
+      - name: Assert the screening entry needs no registry SQL parser
+        run: |
+          set -o pipefail
+          mkdir -p acceptance-logs
+          moon tree | tee acceptance-logs/dependency-tree.log
+          if grep -Fq 'sqlparser' acceptance-logs/dependency-tree.log ||
+             grep -Fq 'prettyprinter' acceptance-logs/dependency-tree.log; then
+            echo 'the read-only gate must not depend on a registry SQL parser' >&2
+            exit 1
+          fi
       - name: moon fmt --check
         run: moon fmt --check
       - name: Install SQLite development files

@@ -11,7 +11,7 @@
 
 name = "young9682/nl2sql"
 
-version = "0.1.1"
+version = "0.1.2"
 
 readme = "README.md"
 
@@ -26,9 +26,6 @@ preferred_target = "native"
 description = "MoonBit data Q&A engine with native read-only SQLite execution."
 
 import {
-  "moonbit-community/sqlparser@0.5.2",
-  // Keep sqlparser on the prettyprinter release compatible with MoonBit 1.0 RC1.
-  "moonbit-community/prettyprinter@0.4.12",
   "moonbitlang/async@0.22.5",
 }
 

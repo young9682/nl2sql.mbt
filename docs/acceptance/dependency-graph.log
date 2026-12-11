@@ -1,0 +1,63 @@
+# Dependency graph and screening record
+
+Local acceptance evidence for the v0.1.2 change that removed the registry SQL
+parser from `sqlcheck`. Captured on Windows x64 with `moon 0.1.20261104` /
+`moonc v0.10.20`. The `1.0.0-rc1` re-check runs in CI, which pins
+`moonc v1.0.0-rc1+3c0520448` and fails before building when this dependency tree
+contains `sqlparser` or `prettyprinter`.
+
+The C compile lines that `moon build` echoes for `moonbitlang/async` are the same
+as in `moonbit-rc1/after.log`, so the build output here is reduced to its summary.
+
+$ moon version --all
+moon 0.1.20261104 (940aa18 2026-11-04) ~\.moon\bin\moon.exe
+moonc v0.10.20+65efd5b93 (2026-11-05) ~\.moon\bin\moonc.exe
+moonrun 0.1.20261104 (940aa18 2026-11-04) ~\.moon\bin\moonrun.exe
+
+Feature flags enabled: rr_moon_mod,rr_moon_pkg
+exit=0
+
+$ moon tree
+young9682/nl2sql@0.1.2 (local <checkout>):
+└─ moonbitlang/async -> moonbitlang/async@0.22.5
+exit=0
+
+$ moon build
+Artifacts:
+  young9682/nl2sql/cmd/eval    native  <checkout>\_build\native\debug\build\cmd\eval\eval.exe
+  young9682/nl2sql/cmd/main    native  <checkout>\_build\native\debug\build\cmd\main\main.exe
+  young9682/nl2sql/cmd/nl2sql  native  <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exe
+正在创建库 <checkout>\_build\native\debug\build\cmd\main\main.lib 和对象 <checkout>\_build\native\debug\build\cmd\main\main.exp
+  正在创建库 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.lib 和对象 <checkout>\_build\native\debug\build\cmd\nl2sql\nl2sql.exp
+  正在创建库 <checkout>\_build\native\debug\build\cmd\eval\eval.lib 和对象 <checkout>\_build\native\debug\build\cmd\eval\eval.exp
+Finished. moon: ran 14 tasks, now up to date
+exit=0
+
+$ moon check
+Finished. moon: no work to do
+exit=0
+
+$ moon test --target native
+Total tests: 79, passed: 79, failed: 0.
+exit=0
+
+$ moon test --target wasm
+Total tests: 38, passed: 38, failed: 0.
+exit=0
+
+$ moon run cmd/main
+table users(id: INTEGER, pk, email: TEXT, not null, created_at: TEXT)
+table orders(id: INTEGER, pk, user_id: INTEGER, not null, amount: REAL, not null)
+
+CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, created_at TEXT)
+CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, amount REAL NOT NULL)
+
+OK       [SELECT id, email FROM users] (1 statement(s))
+OK       [WITH big AS (SELECT * FROM orders) SELECT * FROM big] (1 statement(s))
+OK       [SELECT 1; SELECT 2] (2 statement(s))
+REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)
+REJECTED [DROP TABLE orders] -> statement 1: not a read-only query (starts with Drop)
+REJECTED [SELEC * FRMO users] -> statement 1: not a read-only query (starts with identifier 'SELEC')
+REJECTED [] -> no statements
+exit=0
+
