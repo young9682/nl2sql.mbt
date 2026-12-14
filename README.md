@@ -6,9 +6,11 @@
 
 项目以 Native SQLite 库和 CLI 为主要验收路径。也可查看下游项目接入、真实模型对照评测和 Node.js 上的 WASM 演示。
 
-## 源码版验收：SQL 筛查与访问策略
+## v0.2.0 SQL 筛查与访问策略
 
-以下功能需从本分支源码运行，已发布的 `v0.1.1` 不包含这次改动。使用 [Native 环境](#native-cli-demo)和 MoonBit `1.0.0-rc1+3c0520448`，在仓库根目录执行。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
+在独立 MoonBit 项目中运行 `moon add young9682/nl2sql@0.2.0` 安装库。[GitHub Release](https://github.com/young9682/nl2sql.mbt/releases/tag/v0.2.0) · [Mooncakes 0.2.0](https://mooncakes.io/docs/young9682/nl2sql@0.2.0) · [Native 权限 API](#native-read-policies)
+
+要复现完整演示，请检出 `v0.2.0` 标签。使用 [Native 环境](#native-cli-demo)和 MoonBit `1.0.0-rc1+3c0520448`，在仓库根目录执行。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
 
 ```bash
 moon update
@@ -396,10 +398,10 @@ The demo prints the sample schema, accepts the `SELECT` and `WITH … SELECT` ex
 
 On MoonBit rc1, `v0.1.0` failed to compile `prettyprinter@0.4.11`, which was pulled in by `sqlparser@0.5.2`. The updated module resolves `prettyprinter@0.4.12` and keeps the same SQL lexer and public screening API. The logs use fresh Windows x64 checkouts with an isolated toolchain and shared package cache. Local paths in the logs are abbreviated. [Before the fix](docs/acceptance/moonbit-rc1/before.log) · [After the fix](docs/acceptance/moonbit-rc1/after.log)
 
-To install the rc1-compatible release from Mooncakes, run this command from a MoonBit project.
+To install the rc1-compatible release with read policies, run this command from a MoonBit project.
 
 ```bash
-moon add young9682/nl2sql@0.1.1
+moon add young9682/nl2sql@0.2.0
 ```
 
 ```moonbit
