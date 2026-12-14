@@ -45,3 +45,42 @@ test "public query policy rejects writes even when called from this module" {
   assert_true(denied)
   assert_eq(low_stock(path, 20L).rows, expected.rows)
 }
+
+///|
+test "inventory access is scoped to the columns used by the report" {
+  let policy = Some(inventory_policy())
+  let (path, restricted) = match @env.get_env_var("NL2SQL_WAREHOUSE") {
+    Some(path) => {
+      let report = low_stock(path, 5L)
+      assert_eq(report.rows, [
+        [Text("north"), Text("Notebook"), Integer(0L)],
+        [Text("north"), Text("Eraser"), Integer(5L)],
+      ])
+      (
+        path,
+        [
+          "SELECT unit_cost_cents FROM products", "SELECT title FROM products WHERE unit_cost_cents > 100",
+          "SELECT * FROM products", "SELECT count(*) FROM suppliers",
+        ],
+      )
+    }
+    None =>
+      (fixture(), ["SELECT count(*) FROM users", "SELECT amount FROM orders"])
+  }
+  let catalog = @sqlite.read_catalog(path, policy~)
+  assert_eq(catalog.schema.tables.map(t => t.name), ["products", "stock"])
+  assert_eq(catalog.foreign_keys.map(k => k.target_table), ["products"])
+  for sql in restricted {
+    // A missing column would make this a false positive. Prove the same
+    // statement works on the control connection before requiring a denial.
+    assert_false(@sqlite.query(path, sql).rows.is_empty())
+    let denied = try {
+      ignore(@sqlite.query(path, sql, policy~))
+      false
+    } catch {
+      @sqlite.QueryError::Rejected(_) => true
+      e => raise e
+    }
+    assert_true(denied, msg=sql)
+  }
+}

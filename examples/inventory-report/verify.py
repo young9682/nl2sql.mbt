@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 
@@ -30,6 +31,14 @@ def verify():
         fixture = workspace / "orders.db"
         fixture.write_bytes(snapshot)
         env["NL2SQL_FIXTURE"] = str(fixture)
+        warehouse = workspace / "warehouse.db"
+        connection = sqlite3.connect(warehouse)
+        try:
+            connection.executescript((example / "warehouse.sql").read_text(encoding="utf-8"))
+        finally:
+            connection.close()
+        warehouse_snapshot = warehouse.read_bytes()
+        env["NL2SQL_WAREHOUSE"] = str(warehouse)
 
         subprocess.run(
             ["moon", "test", "--target", "native", "."], cwd=project, env=env, check=True
@@ -55,9 +64,12 @@ def verify():
         }
         if json.loads(output) != expected:
             raise SystemExit(f"Unexpected inventory report\n{output}")
+        if warehouse.read_bytes() != warehouse_snapshot:
+            raise SystemExit("Warehouse data changed during policy verification.")
         if fixture.read_bytes() != snapshot:
             raise SystemExit("The SQLite snapshot changed during verification.")
 
+    print("Warehouse report verified. All four restricted reads denied.")
     print(output.strip())
     print("Independent inventory report verified. SQLite snapshot unchanged.")
 

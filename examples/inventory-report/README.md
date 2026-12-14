@@ -11,7 +11,9 @@ moon update
 python3 examples/inventory-report/verify.py
 ```
 
-The verifier copies the module and a SQLite snapshot into a temporary workspace. The workspace resolves the declared `nl2sql@0.1.0` dependency from the checked-out library source. It runs the module tests and checks the sample report and the snapshot's contents. This is the command used in CI.
+The verifier copies the module and a SQLite snapshot into a temporary workspace. The workspace resolves the declared `nl2sql@0.1.0` dependency from the checked-out library source. The read policy requires the checked-out source. The release on Mooncakes at version `0.1.1` predates this API.
+
+The verifier creates a second SQLite database from [warehouse.sql](warehouse.sql). This synthetic purchasing dataset reuses one SKU across two regions and adds supplier contacts and unit costs. A threshold of 5 must return Notebook (0) and Eraser (5), excluding Pencil (6). The fourth test first confirms that four control queries return rows without a policy. With the report policy, all four must fail with `Rejected` (cost projection, cost filter, wildcard and supplier count). The verifier also checks both database files for byte changes. The same command runs in CI.
 
 ## Run from this directory
 
