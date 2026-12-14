@@ -103,3 +103,53 @@ test "empty scripts are rejected" {
   assert_true(!empty.ok)
   assert_true(empty.reason != "")
 }
+
+///|
+test "WITH must end in a query and contain only queries" {
+  for
+    sql in [
+      "WITH ids AS (SELECT id FROM users) DELETE FROM users", "WITH a AS (SELECT 1), b AS (SELECT * FROM a) UPDATE t SET x = 1",
+      "WITH a AS (SELECT 1) INSERT INTO t SELECT * FROM a", "WITH a AS (DELETE FROM users RETURNING id) SELECT * FROM a",
+      "WITH a AS (SELECT 1)",
+    ] {
+    let check = @sqlcheck.check_read_only("SELECT 1; " + sql)
+    assert_false(check.ok, msg=sql)
+    assert_eq(check.statements, 2)
+    assert_true(check.reason.contains("statement 2"))
+  }
+}
+
+///|
+test "screen full queries including aliases, comments, parameters and trailing FROM" {
+  for
+    sql in [
+      "WITH a AS (SELECT id FROM users), b AS (SELECT id FROM a) SELECT * FROM b",
+      "SELECT id, amount, note FROM orders WHERE amount = ? ORDER BY id", "SELECT o.id FROM orders o JOIN users u ON o.user_id = u.id",
+      "SELECT 'a'';DELETE' FROM \"orders\"; -- ; DELETE\n ", "SELECT 1 UNION SELECT 2",
+    ] {
+    let check = @sqlcheck.check_read_only(sql)
+    assert_true(check.ok, msg=sql + ": " + check.reason)
+    assert_eq(check.statements, 1)
+  }
+}
+
+///|
+test "malformed or over-complex queries fail closed" {
+  for
+    sql in [
+      "SELECT",
+      "SELECT FROM users",
+      "SELECT * FROM",
+      "SELECT 1 WHERE",
+      "SELECT 1 SELECT 2",
+      "SELECT 1 UPDATE users SET name = 'x'",
+      "SELECT (SELECT FROM users)",
+      "SELECT 1)",
+      "SELECT 'a",
+      "SELECT 1\u{0}",
+      "SELECT " + "(".repeat(33) + "1" + ")".repeat(33),
+      "SELECT " + "1,".repeat(260) + "2",
+    ] {
+    assert_false(@sqlcheck.check_read_only(sql).ok, msg=sql)
+  }
+}

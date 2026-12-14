@@ -40,6 +40,7 @@ jobs:
           grep -Fx 'OK       [WITH big AS (SELECT * FROM orders) SELECT * FROM big] (1 statement(s))' acceptance-logs/sql-screening.log
           grep -Fx 'OK       [SELECT 1; SELECT 2] (2 statement(s))' acceptance-logs/sql-screening.log
           grep -Fx 'REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)' acceptance-logs/sql-screening.log
+          grep -F 'REJECTED [WITH ids AS (SELECT id FROM users) DELETE FROM users] -> statement 1:' acceptance-logs/sql-screening.log
           grep -Fx 'REJECTED [] -> no statements' acceptance-logs/sql-screening.log
       - name: Upload rc1 acceptance logs
         if: always()
