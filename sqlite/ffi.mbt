@@ -1,6 +1,18 @@
 ///|
 #borrow(path)
-extern "C" fn open_read_only(path : Bytes, timeout_ms : Int32) -> Int64 = "nl2sql_sqlite_open"
+extern "C" fn open_read_only(
+  path : Bytes,
+  timeout_ms : Int32,
+  restricted : Int32,
+) -> Int64 = "nl2sql_sqlite_open"
+
+///|
+#borrow(table, column)
+extern "C" fn allow_read(
+  handle : Int64,
+  table : Bytes,
+  column : Bytes,
+) -> Int32 = "nl2sql_sqlite_allow_read"
 
 ///|
 extern "C" fn close(handle : Int64) = "nl2sql_sqlite_close"

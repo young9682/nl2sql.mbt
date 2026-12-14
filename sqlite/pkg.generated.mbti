@@ -8,9 +8,9 @@ import {
 }
 
 // Values
-pub fn query(String, String, params? : Array[Value], max_rows? : Int32, timeout_ms? : Int32) -> QueryResult raise QueryError
+pub fn query(String, String, params? : Array[Value], max_rows? : Int32, timeout_ms? : Int32, policy? : ReadPolicy?) -> QueryResult raise QueryError
 
-pub fn read_catalog(String, timeout_ms? : Int32) -> @nl2sql.Catalog raise QueryError
+pub fn read_catalog(String, timeout_ms? : Int32, policy? : ReadPolicy?) -> @nl2sql.Catalog raise QueryError
 
 // Errors
 #derive(@debug.Debug)
@@ -34,6 +34,10 @@ pub(all) struct QueryResult {
   rows : Array[Array[Value]]
   truncated : Bool
 }
+
+type ReadPolicy
+pub fn ReadPolicy::new(tables? : Array[String], columns? : Map[String, Array[String]]) -> Self raise QueryError
+pub fn ReadPolicy::restrict(Self, @nl2sql.Catalog) -> @nl2sql.Catalog
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Value {
