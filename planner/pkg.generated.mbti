@@ -8,9 +8,9 @@ import {
 }
 
 // Values
-pub async fn ask(String, String, async (String, String) -> String, max_rows? : Int32, timeout_ms? : Int32, retry_invalid? : Bool, review_filter? : (async (String) -> String)?, assess? : (async (@nl2sql.Catalog, String) -> String)?) -> Answer
+pub async fn ask(String, String, async (String, String) -> String, max_rows? : Int32, timeout_ms? : Int32, policy? : @sqlite.ReadPolicy?, retry_invalid? : Bool, review_filter? : (async (String) -> String)?, assess? : (async (@nl2sql.Catalog, String) -> String)?) -> Answer
 
-pub fn execute_reply(String, @nl2sql.Catalog, String, max_rows? : Int32, timeout_ms? : Int32, resolve_join_path? : Bool) -> Answer raise
+pub fn execute_reply(String, @nl2sql.Catalog, String, max_rows? : Int32, timeout_ms? : Int32, policy? : @sqlite.ReadPolicy?, resolve_join_path? : Bool) -> Answer raise
 
 pub fn model_input(@nl2sql.Catalog, String) -> String
 
@@ -28,7 +28,7 @@ pub fn plan_prompt_for(@nl2sql.Catalog, String) -> String
 
 pub fn plan_retry_request(@nl2sql.Catalog, String, String) -> (String, String)?
 
-pub async fn review_text_filter(@nl2sql.Catalog, String, String, async (String) -> String, db_path? : String?, timeout_ms? : Int32) -> (String, String?)
+pub async fn review_text_filter(@nl2sql.Catalog, String, String, async (String) -> String, db_path? : String?, timeout_ms? : Int32, policy? : @sqlite.ReadPolicy?) -> (String, String?)
 
 // Errors
 #derive(@debug.Debug)

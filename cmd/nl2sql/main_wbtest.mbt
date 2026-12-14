@@ -87,3 +87,47 @@ fn query_failure(
   }
   fail("expected a SQLite query error")
 }
+
+///|
+async test "CLI policy keeps allowed joins and rejects a hidden projection" {
+  let allowed = [
+    "--policy", "examples/spend-policy.json", "--max-rows", "1", "--demo",
+  ]
+  let report = run(allowed[:])
+  assert_true(
+    report
+    is {
+      "status": "truncated",
+      "context": { "schema": { "tables": [_, _], .. }, "foreign_keys": [_], .. },
+      ..
+    },
+  )
+  assert_false(report.stringify().contains("receipt"))
+  let denied = [
+    "--policy", "examples/spend-policy.json", "--demo", "large-order-id",
+  ]
+  let status = try {
+    ignore(run(denied[:]))
+    "unexpected success"
+  } catch {
+    err => describe_error(err).0
+  }
+  assert_eq(status, "query_rejected")
+}
+
+///|
+test "malformed policy files cannot silently disable restrictions" {
+  for
+    source in [
+      "null", "[]", "{\"orders\":[]}", "{\"orders\":true}", "{\"orders\":\"*\",\"orders\":[\"id\"]}",
+    ] {
+    let failed = try {
+      ignore(parse_policy(source))
+      false
+    } catch {
+      InvalidArguments(_) => true
+      err => raise err
+    }
+    assert_true(failed)
+  }
+}
