@@ -57,7 +57,15 @@ fn screen_statement(tokens : Array[@sqlparser.Token]) -> String? {
       }
       projection[depth] = false
     }
-    parsed.push(token)
+    // The SQLite lexer emits StringLiteral for double-quoted names.
+    // In qualified references the parser needs Identifier on both sides
+    // of the dot. Leave literal values in expressions untouched.
+    if token is StringLiteral(name) &&
+      ((i > 0 && tokens[i - 1] is Period) || tokens[i + 1] is Period) {
+      parsed.push(Identifier(name))
+    } else {
+      parsed.push(token)
+    }
     match token {
       Keyword(Select) => {
         if projection[depth] {

@@ -123,6 +123,7 @@ test "WITH must end in a query and contain only queries" {
 test "screen full queries including aliases, comments, parameters and trailing FROM" {
   for
     sql in [
+      "SELECT \"users\".\"name\", SUM(\"orders\".\"amount\") FROM \"users\" JOIN \"orders\" ON \"users\".\"id\" = +\"orders\".\"user_id\" GROUP BY \"users\".\"name\" ORDER BY 2 DESC",
       "WITH a AS (SELECT id FROM users), b AS (SELECT id FROM a) SELECT * FROM b",
       "SELECT id, amount, note FROM orders WHERE amount = ? ORDER BY id", "SELECT o.id FROM orders o JOIN users u ON o.user_id = u.id",
       "SELECT 'a'';DELETE' FROM \"orders\"; -- ; DELETE\n ", "SELECT 1 UNION SELECT 2",
