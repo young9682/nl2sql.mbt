@@ -6,6 +6,32 @@
 
 项目以 Native SQLite 库和 CLI 为主要验收路径。也可查看下游项目接入、真实模型对照评测和 Node.js 上的 WASM 演示。
 
+## 源码版验收：SQL 筛查与访问策略
+
+以下功能需从本分支源码运行，已发布的 `v0.1.1` 不包含这次改动。使用 [Native 环境](#native-cli-demo)和 MoonBit `1.0.0-rc1+3c0520448`，在仓库根目录执行。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
+
+```bash
+moon update
+moon build
+moon run cmd/main
+moon test --target native
+moon test --target wasm
+moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo
+python3 examples/inventory-report/verify.py
+```
+
+- **SQL 筛查**　`WITH … SELECT` 通过，`WITH … DELETE` 和缺少投影列的 `SELECT FROM users` 被拒绝。筛查使用语法树，支持范围见 [SQL screening](#known-limitations-m1)。
+- **消费汇总**　[示例策略](examples/spend-policy.json)只开放 `users.id`、`users.name`、`orders.user_id` 和 `orders.amount`。输出为林 50、Sam 20，`context` 只包含这四列及连接它们的外键。
+- **独立库存项目**　[合成仓库数据](examples/inventory-report/warehouse.sql)在两个地区复用 SKU。补货阈值为 5 时只返回 Notebook 0 和 Eraser 5。验证脚本先确认四条对照查询可执行，再检查策略能拒绝读取成本、按成本筛选、读取全部产品列和统计供应商数量，并比对两个数据库的原始字节。
+
+单独执行下面的拒绝用例。相同策略没有开放 `orders.id`，预期 JSON 状态为 `query_rejected`，进程退出码为 `1`。
+
+```bash
+moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo large-order-id
+```
+
+Windows x64 本地使用上述 rc1 编译器验证了完整构建、筛查入口、Native 78/78、Wasm 29/29、独立库存项目 4/4 和 Node.js 3/3。两条路径的固定回复回放均通过开发题集 8/8 和博物馆题集 20/20。这里的回放只检查确定性行为，真实模型结果见 [M3 报告](eval/live-model-report.md)。
+
 ## v0.1.1 修复与验收复现
 
 `v0.1.0` 在 MoonBit `1.0.0-rc1` 上构建失败。SQL 词法分析依赖 `sqlparser@0.5.2` 引入的 `prettyprinter@0.4.11` 使用了 rc1 已变更的 trait 方法调用方式。修复将该传递依赖约束到 `0.4.12`，恢复完整模块构建和 `moon run cmd/main` 筛查入口，并将两条命令加入固定 rc1 版本的 CI。[修复 PR](https://github.com/young9682/nl2sql.mbt/pull/22) · [修复前日志](docs/acceptance/moonbit-rc1/before.log) · [修复后日志](docs/acceptance/moonbit-rc1/after.log)
@@ -134,6 +160,30 @@ Use `@sqlite.read_catalog(path)` to inspect the main database's regular tables, 
 
 Run `moon test --target native` from the repository root to exercise the fixture. The fixture definition is available in [orders.sql](sqlite/fixtures/orders.sql).
 
+### Native read policies
+
+Pass a policy to each call that needs restrictions. The host application chooses the policy. A caller with direct file access or control over the CLI arguments can omit it. This API assumes a trusted schema and provides table and column permissions only. It does not implement user authentication, row filtering or inference protection.
+
+```moonbit
+let policy = Some(@sqlite.ReadPolicy::new(
+  tables=["users"],
+  columns={ "orders": ["user_id", "amount"] },
+))
+let catalog = @sqlite.read_catalog("sqlite/fixtures/orders.db", policy~)
+let totals = @sqlite.query(
+  "sqlite/fixtures/orders.db",
+  "SELECT SUM(amount) FROM orders WHERE user_id = ?",
+  params=[Integer(1L)],
+  policy~,
+)
+```
+
+The CLI accepts `--policy FILE` before either `--demo` or `--db`. The equivalent JSON for the example above is `{"users":"*","orders":["user_id","amount"]}`. Use exact declared names. A whole-table grant includes future columns. A non-empty list grants only the named columns. An empty object denies all table reads. Omitting the policy preserves the original read-only behavior.
+
+`@planner.ask(..., policy~)` filters the catalog before assessment, generation, retries and filter review. It omits foreign keys if any endpoint is hidden. The final query and category lookups use the same policy. When calling `execute_reply` separately, pass the policy again. The user's question and model-generated text are not redacted.
+
+The [SQLite authorizer](https://www.sqlite.org/c3ref/set_authorizer.html) checks resolved reads during preparation. A grant also permits table counts. Use explicit `JOIN ... ON` with authorized keys on both sides. Restricted queries reject `NATURAL` and `USING` because SQLite can omit implicit join keys from its callbacks. A rejected read raises `QueryError::Rejected`. The Wasm demo does not implement these Native grants.
+
 ## Independent MoonBit integration
 
 The inventory report is a separate MoonBit module that imports `young9682/nl2sql/sqlite` to find low-stock products. With the Native CLI prerequisites and Python 3 installed, run the same verification as CI from the repository root. [Native CLI prerequisites](#native-cli-demo)
@@ -143,7 +193,7 @@ moon update
 python3 examples/inventory-report/verify.py
 ```
 
-On Windows, use `python` if that is your Python 3 command. The verifier builds the inventory module in a temporary workspace against the current `nl2sql` revision. Its three tests cover typed results, write rejection, and truncation. It runs the sample with model settings cleared, checks for `partial` with an integer quantity of 5 for `Tea` in `east`, and verifies that the SQLite copy stays byte-for-byte identical. [Module and workspace setup](examples/inventory-report/README.md)
+On Windows, use `python` if that is your Python 3 command. The verifier builds the inventory module in a temporary workspace against the current `nl2sql` revision. Its four tests cover typed results, write rejection, truncation and scoped inventory reads. The verifier also creates a separate warehouse database and checks four denied queries against successful controls. It runs the sample with model settings cleared, checks for `partial` with an integer quantity of 5 for `Tea` in `east`, and verifies that the SQLite copy stays byte-for-byte identical. [Module and workspace setup](examples/inventory-report/README.md)
 
 ### SQL screening and SQLite from a fresh rc1 consumer
 
@@ -342,7 +392,7 @@ moon build
 moon run cmd/main
 ```
 
-The demo prints the sample schema, accepts the `SELECT` and `WITH … SELECT` examples, and rejects `DELETE`, `DROP TABLE`, and empty input. CI checks both commands on the pinned compiler and uploads their logs. Run the portable core tests with `moon test --target wasm`.
+The demo prints the sample schema, accepts the `SELECT` and `WITH … SELECT` examples, and rejects `DELETE`, `WITH … DELETE`, `DROP TABLE`, and empty input. CI checks both commands on the pinned compiler and uploads their logs. Run the portable core tests with `moon test --target wasm`.
 
 On MoonBit rc1, `v0.1.0` failed to compile `prettyprinter@0.4.11`, which was pulled in by `sqlparser@0.5.2`. The updated module resolves `prettyprinter@0.4.12` and keeps the same SQL lexer and public screening API. The logs use fresh Windows x64 checkouts with an isolated toolchain and shared package cache. Local paths in the logs are abbreviated. [Before the fix](docs/acceptance/moonbit-rc1/before.log) · [After the fix](docs/acceptance/moonbit-rc1/after.log)
 
@@ -364,8 +414,8 @@ let check = @sqlcheck.check_read_only("DELETE FROM users")
 
 ## Known limitations (M1)
 
-- `sqlcheck.check_read_only` checks the first token of each statement. A malformed `SELECT` can pass, and SQLite allows `WITH` before write operations. The native query API enforces its policy in SQLite. [SQLite WITH clause](https://www.sqlite.org/lang_with.html#overview)
-- `moonbit-community/sqlparser@0.5.2` has a known index-out-of-bounds panic in `Parser::parse_table_ref` on queries with `FROM <table>`. M1 uses the lexer while AST-level validation is deferred. [sqlparser package](https://mooncakes.io/docs/moonbit-community/sqlparser)
+- `sqlcheck.check_read_only` accepts a script only when every non-empty statement parses as a single query AST. The [sqlparser 0.5.2](https://mooncakes.io/docs/moonbit-community/sqlparser@0.5.2) grammar covers a subset of SQLite. It can reject valid constructs such as recursive CTEs or block comments. It cannot check the actual schema, function behavior or permission grants. Use the Native executor for database-backed validation.
+- Screening limits input to 65,536 UTF-16 code units, 512 tokens per statement and 32 levels of parentheses. The parser receives an explicit end marker for trailing table references and a synthetic source for projections without `FROM`. These tokens stay inside the syntax check. SQLite receives the original SQL.
 
 ## Design principles
 
@@ -384,8 +434,8 @@ M4 defines the Native acceptance scope and M5 covers the Node.js WASM extension.
 
 ### M1 · SQL screening (complete)
 
-- **Deliverables** include `sqlcheck.check_read_only` and a CLI demonstration using the `moonbit-community/sqlparser` lexer.
-- **Acceptance** requires tests for `SELECT`, CTE queries, and statement splitting, including semicolons inside strings. Empty input and statements beginning with write or DDL keywords must be rejected with a reason. This stage provides the token check described in [Known limitations](#known-limitations-m1).
+- **Deliverables** include `sqlcheck.check_read_only` and a CLI demonstration using the SQLite dialect of `moonbit-community/sqlparser`.
+- **Acceptance** requires tests for `SELECT`, CTE queries, and statement splitting, including semicolons inside strings. Reject empty input, malformed projections, DDL and writes, including writes after CTEs. Report the failing statement index for parser rejections. [Supported subset](#known-limitations-m1)
 
 ### M2 · Native SQLite library (implemented)
 
