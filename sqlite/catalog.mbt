@@ -4,8 +4,9 @@
 pub fn read_catalog(
   path : String,
   timeout_ms~ : Int32 = 5000,
+  policy~ : ReadPolicy? = None,
 ) -> @lib.Catalog raise QueryError {
-  let metadata = execute(path, None, [], 16384, timeout_ms)
+  let metadata = execute(path, None, [], 16384, timeout_ms, None)
   if metadata.truncated {
     raise InvalidSchema("database schema exceeds the metadata row limit")
   }
@@ -76,5 +77,12 @@ pub fn read_catalog(
       _ => raise InvalidSchema("unexpected SQLite metadata")
     }
   }
-  { schema: @lib.Schema::new(tables), foreign_keys, }
+  let catalog : @lib.Catalog = {
+    schema: @lib.Schema::new(tables),
+    foreign_keys,
+  }
+  match policy {
+    Some(rules) => rules.restrict(catalog)
+    None => catalog
+  }
 }

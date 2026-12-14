@@ -42,8 +42,9 @@ pub fn query(
   params~ : Array[Value] = [],
   max_rows~ : Int32 = 100,
   timeout_ms~ : Int32 = 5000,
+  policy~ : ReadPolicy? = None,
 ) -> QueryResult raise QueryError {
-  execute(path, Some(sql), params, max_rows, timeout_ms)
+  execute(path, Some(sql), params, max_rows, timeout_ms, policy)
 }
 
 ///|
@@ -53,6 +54,7 @@ fn execute(
   params : Array[Value],
   max_rows : Int32,
   timeout_ms : Int32,
+  policy : ReadPolicy?,
 ) -> QueryResult raise QueryError {
   if path.is_empty() ||
     path == ":memory:" ||
@@ -72,11 +74,22 @@ fn execute(
       if bytes.length() > 64 * 1024 + 1 {
         raise InvalidInput("SQL text is longer than 64 KiB")
       }
+      if policy is Some(_) && has_implicit_join(sql) {
+        raise Rejected("use explicit JOIN ... ON with a read policy")
+      }
       Some(bytes)
     }
     None => None
   }
-  let handle = open_read_only(@utf8.encode(path + "\u{0}"), timeout_ms)
+  let handle = open_read_only(
+    @utf8.encode(path + "\u{0}"),
+    timeout_ms,
+    if policy is Some(_) {
+      1
+    } else {
+      0
+    },
+  )
   if handle == 0L {
     raise OpenFailed(7, "could not allocate the SQLite connection")
   }
@@ -84,6 +97,9 @@ fn execute(
   let status = open_status(handle)
   if status != 0 {
     raise OpenFailed(status, sqlite_message(handle, status))
+  }
+  if policy is Some(rules) {
+    rules.install(handle)
   }
   let status = match sql_bytes {
     Some(bytes) => prepare(handle, bytes)

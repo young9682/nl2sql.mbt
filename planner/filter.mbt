@@ -136,7 +136,12 @@ pub async fn review_text_filter(
   review : async (String) -> String,
   db_path~ : String? = None,
   timeout_ms~ : Int32 = 5000,
+  policy~ : @sqlite.ReadPolicy? = None,
 ) -> (String, String?) {
+  let catalog = match policy {
+    Some(rules) => rules.restrict(catalog)
+    None => catalog
+  }
   let original = (reply, None)
   if !allows_text_equality(question) {
     return original
@@ -205,6 +210,7 @@ pub async fn review_text_filter(
         question,
         value,
         timeout_ms,
+        policy,
       )
     None => value
   }

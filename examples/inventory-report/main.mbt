@@ -1,4 +1,12 @@
 ///|
+fn inventory_policy() -> @sqlite.ReadPolicy raise @sqlite.QueryError {
+  @sqlite.ReadPolicy::new(columns={
+    "products": ["region", "sku", "title"],
+    "stock": ["region", "sku", "available"],
+  })
+}
+
+///|
 fn low_stock(
   path : String,
   reorder_at : Int64,
@@ -8,6 +16,7 @@ fn low_stock(
     path,
     "SELECT s.region, p.title, s.available FROM stock AS s JOIN products AS p ON p.region = s.region AND p.sku = s.sku WHERE s.available <= ? ORDER BY s.available, s.region, s.sku",
     params=[Integer(reorder_at)],
+    policy=Some(inventory_policy()),
     max_rows~,
   )
 }

@@ -40,6 +40,7 @@ jobs:
           grep -Fx 'OK       [WITH big AS (SELECT * FROM orders) SELECT * FROM big] (1 statement(s))' acceptance-logs/sql-screening.log
           grep -Fx 'OK       [SELECT 1; SELECT 2] (2 statement(s))' acceptance-logs/sql-screening.log
           grep -Fx 'REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)' acceptance-logs/sql-screening.log
+          grep -F 'REJECTED [WITH ids AS (SELECT id FROM users) DELETE FROM users] -> statement 1:' acceptance-logs/sql-screening.log
           grep -Fx 'REJECTED [] -> no statements' acceptance-logs/sql-screening.log
       - name: Upload rc1 acceptance logs
         if: always()
@@ -60,6 +61,27 @@ jobs:
           set -o pipefail
           env -u NL2SQL_ENDPOINT -u NL2SQL_MODEL -u NL2SQL_API_KEY moon run --quiet cmd/nl2sql -- --demo \
             | python3 -c 'import json, sys; report = json.load(sys.stdin); assert report["status"] == "ok"; assert [row[1][1] for row in report["result"]["rows"]] == [50, 20]'
+      - name: Verify the Native CLI policy and denial exit code
+        shell: bash
+        run: |
+          unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+          demo=(moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo)
+          "${demo[@]}" > allowed.json
+          code=0
+          "${demo[@]}" large-order-id > denied.json || code=$?
+          test "$code" -eq 1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          allowed = json.loads(Path("allowed.json").read_text(encoding="utf-8"))
+          assert allowed["status"] == "ok"
+          assert [row[1][1] for row in allowed["result"]["rows"]] == [50, 20]
+          tables = allowed["context"]["schema"]["tables"]
+          visible = {t["name"]: [c["name"] for c in t["columns"]] for t in tables}
+          assert visible == {"users": ["id", "name"], "orders": ["user_id", "amount"]}
+          denied = json.loads(Path("denied.json").read_text(encoding="utf-8"))
+          assert denied["status"] == "query_rejected" and "result" not in denied
+          PY
       - name: Verify the independent inventory report module
         run: python3 examples/inventory-report/verify.py
       - name: Verify SQL screening and SQLite in the independent rc1 consumer

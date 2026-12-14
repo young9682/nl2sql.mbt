@@ -1,0 +1,4 @@
+{
+  "users": ["id", "name"],
+  "orders": ["user_id", "amount"]
+}

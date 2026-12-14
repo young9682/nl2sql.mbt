@@ -1,8 +1,9 @@
 ///|
 let usage =
   #|Usage:
-  #|  nl2sql [--max-rows N] --demo [CASE_ID]
-  #|  nl2sql [--max-rows N] --db PATH "QUESTION"
+  #|  nl2sql [--max-rows N] [--policy FILE] --demo [CASE_ID]
+  #|  nl2sql [--max-rows N] [--policy FILE] --db PATH "QUESTION"
+  #|A policy maps table names to a non-empty array of columns or "*" for the whole table.
   #|Demo cases come from eval/questions.json. Run demo mode from the repository root.
   #|Live queries use NL2SQL_ENDPOINT, NL2SQL_MODEL, and optionally NL2SQL_API_KEY.
 
@@ -44,21 +45,34 @@ async fn main {
 
 ///|
 async fn run(args : ArrayView[String]) -> Json {
-  let (max_rows, command) = match args {
-    ["--max-rows", value, .. rest] => {
-      let limit = @string.parse_int(value) catch {
-        _ => raise InvalidArguments("--max-rows requires a positive integer")
+  let mut max_rows = None
+  let mut policy = None
+  let command = for rest = args {
+    match rest {
+      ["--max-rows", value, .. tail] if max_rows is None => {
+        let limit = @string.parse_int(value) catch {
+          _ => raise InvalidArguments("--max-rows requires a positive integer")
+        }
+        if limit <= 0 {
+          raise InvalidArguments("--max-rows requires a positive integer")
+        }
+        max_rows = Some(limit)
+        continue tail
       }
-      if limit <= 0 {
-        raise InvalidArguments("--max-rows requires a positive integer")
+      ["--policy", path, .. tail] if policy is None => {
+        let source = @fs.read_file(path).text() catch {
+          _ => raise InvalidArguments("cannot read policy file")
+        }
+        policy = Some(parse_policy(source))
+        continue tail
       }
-      (limit, rest)
+      _ => break rest
     }
-    _ => (100, args)
   }
+  let max_rows = max_rows.unwrap_or(100)
   match command {
-    ["--demo"] => demo("spend-by-user", max_rows)
-    ["--demo", id] => demo(id, max_rows)
+    ["--demo"] => demo("spend-by-user", max_rows, policy)
+    ["--demo", id] => demo(id, max_rows, policy)
     ["--db", path, question] if !question.trim().is_empty() && !path.is_empty() => {
       let endpoint = setting("NL2SQL_ENDPOINT")
       let model = setting("NL2SQL_MODEL")
@@ -76,6 +90,7 @@ async fn run(args : ArrayView[String]) -> Json {
           question,
           generate,
           max_rows~,
+          policy~,
           retry_invalid=true,
           assess=Some(assess),
           review_filter=Some(
@@ -89,7 +104,11 @@ async fn run(args : ArrayView[String]) -> Json {
 }
 
 ///|
-async fn demo(id : String, max_rows : Int32) -> Json {
+async fn demo(
+  id : String,
+  max_rows : Int32,
+  policy : @sqlite.ReadPolicy?,
+) -> Json {
   let source = @fs.read_file("eval/questions.json").text()
   let cases : Array[DemoCase] = @json.from_json(
     @json.parse(source, reject_duplicate_keys=true),
@@ -102,6 +121,7 @@ async fn demo(id : String, max_rows : Int32) -> Json {
         example.question,
         (_, _) => reply,
         max_rows~,
+        policy~,
       )
       return render_answer(example.question, answer)
     }
@@ -170,5 +190,33 @@ fn describe_error(error : Error) -> (String, String, Int32) {
     @planner.PlannerError::ProviderReply(reason) =>
       ("model_request_failed", reason, 1)
     _ => ("request_failed", "The request could not be completed.", 1)
+  }
+}
+
+///|
+fn parse_policy(source : String) -> @sqlite.ReadPolicy raise CliError {
+  let rules = @json.parse(source, reject_duplicate_keys=true) catch {
+    _ => raise InvalidArguments("invalid JSON policy")
+  }
+  guard rules is Object(grants) else {
+    raise InvalidArguments("expected a JSON object of table grants")
+  }
+  let tables = []
+  let columns = Map([])
+  for table, access in grants {
+    match access {
+      String("*") => tables.push(table)
+      Array(_) => {
+        let names : Array[String] = @json.from_json(access) catch {
+          _ => raise InvalidArguments("expected column names")
+        }
+        columns[table] = names
+      }
+      _ =>
+        raise InvalidArguments("expected a column list or a whole-table grant")
+    }
+  }
+  @sqlite.ReadPolicy::new(tables~, columns~) catch {
+    _ => raise InvalidArguments("invalid table or column grant")
   }
 }

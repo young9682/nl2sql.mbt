@@ -26,17 +26,19 @@ pub suberror PlannerError {
 /// answerability model can decline before the planner is called. Set retry_invalid
 /// to retry a rejected plan once before execution. An optional review_filter
 /// checks eligible unfiltered first plans for one missing text equality.
+/// A policy limits both the catalog sent to models and SQLite reads.
 pub async fn ask(
   path : String,
   question : String,
   generate : async (String, String) -> String,
   max_rows~ : Int32 = 100,
   timeout_ms~ : Int32 = 5000,
+  policy~ : @sqlite.ReadPolicy? = None,
   retry_invalid~ : Bool = false,
   review_filter~ : (async (String) -> String)? = None,
   assess~ : (async (@lib.Catalog, String) -> String)? = None,
 ) -> Answer {
-  let catalog = @sqlite.read_catalog(path, timeout_ms~)
+  let catalog = @sqlite.read_catalog(path, timeout_ms~, policy~)
   if assess is Some(check) &&
     parse_answerability(check(catalog, question), catalog=Some(catalog))
     is Some(reason) {
@@ -55,6 +57,7 @@ pub async fn ask(
       replacement,
       max_rows~,
       timeout_ms~,
+      policy~,
       resolve_join_path=true,
     )
   } else {
@@ -66,12 +69,13 @@ pub async fn ask(
         review,
         db_path=Some(path),
         timeout_ms~,
+        policy~,
       )
       plan
     } else {
       reply
     }
-    execute_reply(path, catalog, effective, max_rows~, timeout_ms~)
+    execute_reply(path, catalog, effective, max_rows~, timeout_ms~, policy~)
   }
 }
 
@@ -126,8 +130,13 @@ pub fn execute_reply(
   reply : String,
   max_rows~ : Int32 = 100,
   timeout_ms~ : Int32 = 5000,
+  policy~ : @sqlite.ReadPolicy? = None,
   resolve_join_path~ : Bool = false,
 ) -> Answer raise {
+  let catalog = match policy {
+    Some(rules) => rules.restrict(catalog)
+    None => catalog
+  }
   let compiled = @plan.compile_reply(catalog, reply, resolve_join_path~) catch {
     @plan.ReplyError::InvalidReply(reason) => raise InvalidReply(reason)
     error => raise error
@@ -148,6 +157,7 @@ pub fn execute_reply(
         params~,
         max_rows~,
         timeout_ms~,
+        policy~,
       )
       Queried({ sql: compiled.sql, params, result, catalog, })
     }

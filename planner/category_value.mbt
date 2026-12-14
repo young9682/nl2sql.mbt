@@ -13,6 +13,7 @@ fn stored_category_value(
   question : String,
   value : String,
   timeout_ms : Int32,
+  policy : @sqlite.ReadPolicy?,
 ) -> String {
   let category_columns = [
     "category", "kind", "item", "type", "format", "shape", "species", "medium",
@@ -42,6 +43,7 @@ fn stored_category_value(
     params=candidates.map(literal => @sqlite.Value::Text(literal)),
     max_rows=1,
     timeout_ms~,
+    policy~,
   ) catch {
     _ => return value
   }

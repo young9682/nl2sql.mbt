@@ -15,7 +15,15 @@
 #include <time.h>
 #endif
 
+typedef struct ReadGrant {
+  struct ReadGrant *next;
+  char *table;
+  char *column;  // Empty only for an explicit whole-table grant.
+} ReadGrant;
+
 typedef struct {
+  int restricted;
+  ReadGrant *grants;
   sqlite3 *db;
   sqlite3_stmt *stmt;
   uint64_t deadline_ms;
@@ -46,8 +54,7 @@ static int expired(void *data) {
 static int authorize(void *data, int action, const char *first,
                      const char *second, const char *database,
                      const char *trigger) {
-  (void)data;
-  (void)first;
+  const Query *query = data;
   (void)trigger;
   switch (action) {
     case SQLITE_SELECT:
@@ -56,8 +63,18 @@ static int authorize(void *data, int action, const char *first,
     case SQLITE_READ:
       // SQLite may omit the database name for reads without column references,
       // such as count(*). The query cannot create temp tables or attach databases.
-      if (database) return strcmp(database, "main") == 0 ? SQLITE_OK : SQLITE_DENY;
-      return second && !*second ? SQLITE_OK : SQLITE_DENY;
+      if (!first || !second) return SQLITE_DENY;
+      if (database ? strcmp(database, "main") != 0 : *second != 0) return SQLITE_DENY;
+      if (!query->restricted) return SQLITE_OK;
+      // Compare canonical schema names, not aliases or user-supplied SQL.
+      // A column grant also permits table-only reads such as COUNT(*).
+      for (const ReadGrant *g = query->grants; g; g = g->next) {
+        if (strcmp(first, g->table) == 0 &&
+            (!*second || !*g->column || strcmp(second, g->column) == 0)) {
+          return SQLITE_OK;
+        }
+      }
+      return SQLITE_DENY;
     case SQLITE_FUNCTION:
       // Only SQLite built-ins exist on this private connection. Block the SQL
       // extension loader explicitly as well as leaving extension loading off.
@@ -81,9 +98,10 @@ static moonbit_bytes_t copy_bytes(const void *source, int length) {
 }
 
 MOONBIT_FFI_EXPORT int64_t nl2sql_sqlite_open(moonbit_bytes_t path,
-                                              int32_t timeout_ms) {
+                                              int32_t timeout_ms, int32_t restricted) {
   Query *query = calloc(1, sizeof(*query));
   if (!query) return 0;
+  query->restricted = restricted;
   query->deadline_ms = monotonic_ms() + (uint64_t)timeout_ms;
   query->open_status = sqlite3_open_v2((const char *)path, &query->db,
                                     SQLITE_OPEN_READONLY | SQLITE_OPEN_PRIVATECACHE, NULL);
@@ -97,7 +115,7 @@ MOONBIT_FFI_EXPORT int64_t nl2sql_sqlite_open(moonbit_bytes_t path,
     query->open_status = sqlite3_db_config(query->db, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, NULL);
   }
   if (query->open_status == SQLITE_OK) {
-    query->open_status = sqlite3_set_authorizer(query->db, authorize, NULL);
+    query->open_status = sqlite3_set_authorizer(query->db, authorize, query);
     sqlite3_limit(query->db, SQLITE_LIMIT_ATTACHED, 0);
     sqlite3_limit(query->db, SQLITE_LIMIT_SQL_LENGTH, 64 * 1024);
     sqlite3_limit(query->db, SQLITE_LIMIT_LENGTH, 1024 * 1024);
@@ -110,10 +128,38 @@ MOONBIT_FFI_EXPORT int32_t nl2sql_sqlite_open_status(int64_t handle) {
   return from_handle(handle)->open_status;
 }
 
+// Copy borrowed MoonBit data for the entire connection lifetime, including
+// any automatic re-prepare during sqlite3_step.
+MOONBIT_FFI_EXPORT int32_t nl2sql_sqlite_allow_read(int64_t handle,
+                                                    moonbit_bytes_t table,
+                                                    moonbit_bytes_t column) {
+  Query *query = from_handle(handle);
+  ReadGrant *grant = malloc(sizeof(*grant));
+  if (!grant) return SQLITE_NOMEM;
+  grant->table = sqlite3_mprintf("%s", (const char *)table);
+  grant->column = sqlite3_mprintf("%s", (const char *)column);
+  if (!grant->table || !grant->column) {
+    sqlite3_free(grant->table);
+    sqlite3_free(grant->column);
+    free(grant);
+    return SQLITE_NOMEM;
+  }
+  grant->next = query->grants;
+  query->grants = grant;
+  return SQLITE_OK;
+}
+
 MOONBIT_FFI_EXPORT void nl2sql_sqlite_close(int64_t handle) {
   Query *query = from_handle(handle);
   sqlite3_finalize(query->stmt);
   sqlite3_close(query->db);
+  while (query->grants) {
+    ReadGrant *grant = query->grants;
+    query->grants = grant->next;
+    sqlite3_free(grant->table);
+    sqlite3_free(grant->column);
+    free(grant);
+  }
   free(query);
 }
 

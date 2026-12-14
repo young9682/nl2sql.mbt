@@ -11,7 +11,9 @@ moon update
 python3 examples/inventory-report/verify.py
 ```
 
-The verifier copies the module and a SQLite snapshot into a temporary workspace. The workspace resolves the declared `nl2sql@0.1.0` dependency from the checked-out library source. It runs the module tests and checks the sample report and the snapshot's contents. This is the command used in CI.
+The verifier copies the module and a SQLite snapshot into a temporary workspace. The workspace resolves the declared `nl2sql@0.2.0` dependency from the checked-out library source. The read policy requires `nl2sql` version `0.2.0` or later.
+
+The verifier creates a second SQLite database from [warehouse.sql](warehouse.sql). This synthetic purchasing dataset reuses one SKU across two regions and adds supplier contacts and unit costs. A threshold of 5 must return Notebook (0) and Eraser (5), excluding Pencil (6). The fourth test first confirms that four control queries return rows without a policy. With the report policy, all four must fail with `Rejected` (cost projection, cost filter, wildcard and supplier count). The verifier also checks both database files for byte changes. The same command runs in CI.
 
 ## Run from this directory
 
@@ -25,6 +27,6 @@ moon run --quiet --target native . -- ../../sqlite/fixtures/orders.db 20 1
 
 The first run reports 5 units of Tea in `east` and 16 units of Coffee in `west`. The second returns one row and sets the report status to `partial`. Tests check the SQLite storage classes and verify that the public API rejects a write without changing the reported rows.
 
-The local `moon.work` resolves `nl2sql@0.1.0` from the surrounding checkout.
+The local `moon.work` resolves `nl2sql@0.2.0` from the surrounding checkout.
 
 For sibling checkouts, place `nl2sql` and `inventory-report` under one directory and create a `moon.work` in their parent with `members = ["nl2sql", "inventory-report"]`. Copy `moon.mod`, `moon.pkg`, and the `.mbt` files into `inventory-report`. Run the program with an explicit database path. Set `NL2SQL_FIXTURE` to that path when running its tests from the sibling layout.
