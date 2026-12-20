@@ -22,6 +22,20 @@ jobs:
           grep -F 'moonc v1.0.0-rc1+3c0520448 ' acceptance-logs/toolchain.log
       - name: moon update (refresh registry index)
         run: moon update
+      - name: Assert the rc1-broken prettyprinter version is not resolved
+        run: |
+          set -o pipefail
+          mkdir -p acceptance-logs
+          moon tree | tee acceptance-logs/dependency-tree.log
+          grep -F 'prettyprinter' acceptance-logs/dependency-tree.log
+          # sqlparser 0.5.2 declares prettyprinter 0.4.11, which does not
+          # compile on MoonBit 1.0.0-rc1; the module's own 0.4.12 declaration is
+          # what keeps the tree buildable. Fail before building if a resolver
+          # change ever lands on 0.4.11 again.
+          if grep -Fq 'prettyprinter@0.4.11' acceptance-logs/dependency-tree.log; then
+            echo 'resolved prettyprinter 0.4.11, which MoonBit 1.0.0-rc1 cannot compile' >&2
+            exit 1
+          fi
       - name: moon fmt --check
         run: moon fmt --check
       - name: Install SQLite development files

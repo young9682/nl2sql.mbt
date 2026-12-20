@@ -25,6 +25,7 @@ python3 examples/inventory-report/verify.py
 - **SQL 筛查**　`WITH … SELECT` 通过，`WITH … DELETE` 和缺少投影列的 `SELECT FROM users` 被拒绝。筛查使用语法树，支持范围见 [SQL screening](#known-limitations-m1)。
 - **消费汇总**　[示例策略](examples/spend-policy.json)只开放 `users.id`、`users.name`、`orders.user_id` 和 `orders.amount`。输出为林 50、Sam 20，`context` 只包含这四列及连接它们的外键。
 - **独立库存项目**　[合成仓库数据](examples/inventory-report/warehouse.sql)在两个地区复用 SKU。补货阈值为 5 时只返回 Notebook 0 和 Eraser 5。验证脚本先确认四条对照查询可执行，再检查策略能拒绝读取成本、按成本筛选、读取全部产品列和统计供应商数量，并比对两个数据库的原始字节。
+- **依赖解析护栏**　`sqlparser@0.5.2` 声明 `prettyprinter@0.4.11`，而 `0.4.11` 在 MoonBit `1.0.0-rc1` 上无法编译，构建依赖根模块声明的 `0.4.12` 覆盖它。CI 在构建前打印 `moon tree` 并断言解析结果里不出现 `prettyprinter@0.4.11`，解析器行为一旦变化会先在这里失败。
 
 单独执行下面的拒绝用例。相同策略没有开放 `orders.id`，预期 JSON 状态为 `query_rejected`，进程退出码为 `1`。
 
