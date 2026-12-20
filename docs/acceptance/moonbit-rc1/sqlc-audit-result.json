@@ -1,6 +1,6 @@
 {
   "question": "Which accounts remain with a user ID of at least 1?",
-  "sql": "SELECT \"users\".\"id\", \"users\".\"name\", \"users\".\"email\" FROM \"users\" WHERE \"users\".\"id\" >= ? ORDER BY 1 ASC",
+  "sql": "SELECT \"users\".\"id\", \"users\".\"name\" FROM \"users\" WHERE \"users\".\"id\" >= ? ORDER BY 1 ASC",
   "params": [
     [
       "Integer",
@@ -10,8 +10,7 @@
   "result": {
     "columns": [
       "id",
-      "name",
-      "email"
+      "name"
     ],
     "rows": [
       [
@@ -22,13 +21,17 @@
         [
           "Text",
           "Alice Smith"
-        ],
-        [
-          "Text",
-          "alice.smith@example.com"
         ]
       ]
     ],
     "truncated": false
-  }
+  },
+  "visible_columns": [
+    "id",
+    "name"
+  ],
+  "successful_controls_rejected_by_policy": [
+    "SELECT email FROM users",
+    "SELECT name FROM users WHERE email IS NOT NULL"
+  ]
 }
