@@ -8,11 +8,36 @@
 
 ## v0.2.0 SQL 筛查与访问策略
 
-在独立 MoonBit 项目中运行 `moon add young9682/nl2sql@0.2.0` 安装库。[GitHub Release](https://github.com/young9682/nl2sql.mbt/releases/tag/v0.2.0) · [Mooncakes 0.2.0](https://mooncakes.io/docs/young9682/nl2sql@0.2.0) · [Native 权限 API](#native-read-policies)
+[GitHub Release](https://github.com/young9682/nl2sql.mbt/releases/tag/v0.2.0) · [Mooncakes 0.2.0](https://mooncakes.io/docs/young9682/nl2sql@0.2.0) · [验收补充说明](验收补充说明.md) · [Native 权限 API](#native-read-policies)
 
-要复现完整演示，请检出 `v0.2.0` 标签。使用 [Native 环境](#native-cli-demo)和 MoonBit `1.0.0-rc1+3c0520448`，在仓库根目录执行。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
+| 验收项 | 可核验的结果 |
+| --- | --- |
+| [发布源码 `0a3b741`](https://github.com/young9682/nl2sql.mbt/tree/0a3b74192cfb7f3943b8689fcaa4e9d72eb53d08) | [Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/49320589235/job/151762440921) 通过完整构建、SQL 筛查、Native 78/78、独立库存项目 4/4、Wasm 29/29 和 Node.js 3/3。 |
+| [Mooncakes 独立安装](#从-mooncakes-独立安装并查询) | [Ubuntu CI 第 20 步](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:20:1) 在新项目下载 `young9682/nl2sql@0.2.0`，验证参数绑定、三条越权查询被拒绝及数据库 SHA-256 不变。 |
+| [第三方用户目录审计](#user-directory-audit-in-sqlc_gen_moonbit) | [公开 fork `e435272`](https://github.com/young9682/sqlc_gen_moonbit/commit/e4352727dfd51129c60cb751543fb31d96242533) 在 Windows x64 使用同一发布包。结果只有 ID 和姓名，直接读取邮箱、按邮箱筛选均被拒绝。[查询与结果](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [版本与校验和](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json) |
+
+### 安装指定工具链
+
+使用 MoonBit `1.0.0-rc1+3c0520448` 和 SQLite 3.37 或更高版本。以下命令适用于干净的 Ubuntu 环境，安装脚本使用[国内下载站](https://www.moonbitlang.cn/download/)。已有对应版本可跳过安装。也可将脚本地址换成 [CI 使用的国际站](https://cli.moonbitlang.com/install/unix.sh)。
 
 ```bash
+sudo apt-get update
+sudo apt-get install -y git curl unzip build-essential libsqlite3-dev libssl-dev python3
+curl -fsSL --retry 3 https://cli.moonbitlang.cn/install/unix.sh | bash -s -- '1.0.0-rc1+3c0520448'
+export PATH="$HOME/.moon/bin:$PATH"
+moon version --all
+```
+
+确认输出包含 `moonc v1.0.0-rc1+3c0520448`。Windows x64 可从国内站下载 [rc1 工具链](https://cli.moonbitlang.cn/binaries/1.0.0-rc1%2B3c0520448/moonbit-windows-x86_64.zip) 和 [对应 core](https://cli.moonbitlang.cn/cores/core-1.0.0-rc1%2B3c0520448.zip)，并准备 [MSVC 和 Windows SDK](#native-cli-demo)。
+
+### 从 v0.2.0 标签复现
+
+在 Bash 中执行。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
+
+```bash
+git clone --branch v0.2.0 --depth 1 https://github.com/young9682/nl2sql.mbt.git nl2sql-v0.2.0
+cd nl2sql-v0.2.0
+unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
 moon update
 moon build
 moon run cmd/main
@@ -20,6 +45,8 @@ moon test --target native
 moon test --target wasm
 moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo
 python3 examples/inventory-report/verify.py
+moon run --quiet --target native cmd/eval -- --fixture
+moon run --quiet --target native cmd/eval -- --fixture --holdout
 ```
 
 - **SQL 筛查**　`WITH … SELECT` 通过，`WITH … DELETE` 和缺少投影列的 `SELECT FROM users` 被拒绝。筛查使用语法树，支持范围见 [SQL screening](#known-limitations-m1)。
@@ -32,76 +59,43 @@ python3 examples/inventory-report/verify.py
 moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo large-order-id
 ```
 
-Windows x64 本地使用上述 rc1 编译器验证了完整构建、筛查入口、Native 78/78、Wasm 29/29、独立库存项目 4/4 和 Node.js 3/3。两条路径的固定回复回放均通过开发题集 8/8 和博物馆题集 20/20。这里的回放只检查确定性行为，真实模型结果见 [M3 报告](eval/live-model-report.md)。
-
-## v0.1.1 修复与验收复现
-
-`v0.1.0` 在 MoonBit `1.0.0-rc1` 上构建失败。SQL 词法分析依赖 `sqlparser@0.5.2` 引入的 `prettyprinter@0.4.11` 使用了 rc1 已变更的 trait 方法调用方式。修复将该传递依赖约束到 `0.4.12`，恢复完整模块构建和 `moon run cmd/main` 筛查入口，并将两条命令加入固定 rc1 版本的 CI。[修复 PR](https://github.com/young9682/nl2sql.mbt/pull/22) · [修复前日志](docs/acceptance/moonbit-rc1/before.log) · [修复后日志](docs/acceptance/moonbit-rc1/after.log)
-
-发布标签 `v0.1.1` 指向 `e17363b`。该提交在 Ubuntu CI 上使用 MoonBit `1.0.0-rc1+3c0520448` 跑完全部检查。[GitHub Release](https://github.com/young9682/nl2sql.mbt/releases/tag/v0.1.1) · [Mooncakes 0.1.1](https://mooncakes.io/docs/young9682/nl2sql@0.1.1) · [发布提交的 Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/47329716546/job/145029942464)
-
-| 验收项 | 实测结果 |
-| --- | --- |
-| 完整模块与 SQL 筛查 | `moon build`、`moon run cmd/main` 均通过。示例放行 `SELECT` 和只读 CTE，拒绝 `DELETE` 和空输入。 |
-| 无密钥 Native CLI | 默认汇总返回 `林 50`、`Sam 20`。Windows x64 本地复跑同时核对了空结果、截断和拒答。 |
-| 固定回复回放 | 开发题集在结构化计划和直接 SQL 路径上各通过 8/8，独立博物馆题集各通过 20/20。真实模型对照数据见 [M3 报告](eval/live-model-report.md)。 |
-| Mooncakes 独立安装 | Ubuntu CI 和 Windows x64 均在新项目中通过 `moon add young9682/nl2sql@0.1.1` 安装。筛查放行 `SELECT`、拒绝 `DELETE`。参数化查询返回整数订单号 `9007199254740993`、实数 `42.5` 和 `NULL` 备注，数据库 SHA-256 前后一致。 |
-| WasmGC / JS | 两种构建在无模型配置下通过，8 个固定样例输出一致，3 项 Node.js 测试通过。 |
-| 第三方用户目录审计 | Windows x64 上，公开 fork 使用固定的 `nl2sql` 提交 `7697577`。写入流程先创建 Alice 和 Bob、更新 Alice 并删除 Bob。随后只读审计绑定整数 `1`，仅返回 Alice Smith，审计前后数据库 SHA-256 一致。[审计提交](https://github.com/young9682/sqlc_gen_moonbit/commit/3978deec742e78d45bbc787d34351fb5d19cd1a6) · [查询结果](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [版本与校验和](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json) · [Windows 复现命令](#user-directory-audit-in-sqlc_gen_moonbit) |
-
-### 从 v0.1.1 标签复现
-
-在 Ubuntu 上安装原生构建依赖和 CI 使用的编译器。然后从干净检出运行构建、筛查、演示和回放。
-
-```bash
-sudo apt-get update
-sudo apt-get install -y build-essential git curl libsqlite3-dev libssl-dev
-curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc1+3c0520448'
-export PATH="$HOME/.moon/bin:$PATH"
-moon version --all
-
-git clone --branch v0.1.1 --depth 1 https://github.com/young9682/nl2sql.mbt.git nl2sql-v0.1.1
-cd nl2sql-v0.1.1
-moon update
-unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
-moon build
-moon run cmd/main
-moon run --quiet --target native cmd/nl2sql -- --demo
-moon run --quiet --target native cmd/eval -- --fixture
-moon run --quiet --target native cmd/eval -- --fixture --holdout
-```
-
-安装 Node.js 24.2 或更高版本后，在同一检出复现 WasmGC / JS。
-
-```bash
-npm ci --prefix examples/wasm-demo --ignore-scripts
-moon build --target wasm-gc --release examples/wasm-demo
-moon build --target js --release examples/wasm-demo
-node examples/wasm-demo/demo.mjs
-node examples/wasm-demo/demo.mjs --target js
-node --test examples/wasm-demo/demo.test.mjs
-```
+结构化计划和直接 SQL 的固定回复回放各通过开发题集 8/8、博物馆题集 20/20。真实模型结果见 [M3 报告](eval/live-model-report.md)。安装 Node.js 24.2 或更高版本后可继续复现 [WasmGC 和 JS 演示](#wasm-demo)。
 
 ### 从 Mooncakes 独立安装并查询
 
-从发布标签的仓库根目录执行。新项目只复制示例调用代码和 SQLite 样例库，`moon tree` 应显示从注册表解析的 `young9682/nl2sql@0.1.1`。Windows 可使用带 MSVC 环境的 Git Bash。
+发布标签中的旧安装测试固定为 `0.1.1`。[更新后的验收代码 `abe2ddd`](https://github.com/young9682/nl2sql.mbt/tree/abe2ddde508d35e846251ba83554269e50ac68af) 使用 `0.2.0`，只更新工作流和独立调用示例。下面的 Bash 命令从该提交复制调用代码与样例数据库，在源码目录外新建项目。库由 `moon add` 安装，`moon tree` 必须显示精确版本且没有本地工作区标记。[下载与运行日志](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:20:1)
 
 ```bash
-consumer="$(mktemp -d)/registry-consumer"
-moon new "$consumer" --user young9682 --name registry-consumer
-cp examples/rc1-consumer/{moon.pkg,main.mbt} "$consumer/cmd/main/"
-cp sqlite/fixtures/orders.db "$consumer/"
-cd "$consumer"
-moon add young9682/nl2sql@0.1.1
-moon tree
-before="$(sha256sum orders.db)"
-moon run --quiet --target native cmd/main
-test "$before" = "$(sha256sum orders.db)" && printf '%s\n' 'SQLite SHA-256 unchanged'
+(
+  set -eo pipefail
+  scratch="$(mktemp -d)"
+  git clone https://github.com/young9682/nl2sql.mbt.git "$scratch/source"
+  cd "$scratch/source"
+  git checkout --detach abe2ddde508d35e846251ba83554269e50ac68af
+  moon update
+  consumer="$scratch/registry-consumer"
+  moon new "$consumer" --user young9682 --name registry-consumer
+  cp examples/rc1-consumer/{moon.pkg,main.mbt} "$consumer/cmd/main/"
+  cp sqlite/fixtures/orders.db "$consumer/"
+  cd "$consumer"
+  unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+  moon add young9682/nl2sql@0.2.0
+  moon tree | tee tree.txt
+  grep -Eq 'young9682/nl2sql -> young9682/nl2sql@0\.2\.0$' tree.txt
+  before="$(sha256sum orders.db)"
+  moon run --quiet --target native cmd/main
+  test "$before" = "$(sha256sum orders.db)"
+  echo 'SQLite SHA-256 unchanged'
+)
 ```
 
-输出应包含 `Accepted SELECT and rejected DELETE`、一行类型化的查询结果和 `SQLite SHA-256 unchanged`。
+筛查放行普通和带 `WITH` 的 `SELECT`，拒绝两种 `DELETE`。绑定实数 `42.5` 后，未限制列的查询返回整数订单号 `9007199254740993`、实数 `42.5` 和 `NULL` 备注。启用 `ReadPolicy` 后仅可见 `orders.id` 与 `orders.amount`。读取备注、按备注筛选、统计用户数这三条 SQL 均先在无策略时返回数据，再在启用策略时触发 `QueryError::Rejected`。
 
-Ubuntu CI 使用 MoonBit `1.0.0-rc1+3c0520448` 在源码工作区外新建项目。日志记录了从 Mooncakes 下载 `0.1.1`、解析到的依赖版本、实际查询结果和数据库校验结果。[Ubuntu CI 实跑记录](https://github.com/young9682/nl2sql.mbt/actions/runs/47334357646/job/145045807757#step:19:1)
+<a id="v011-修复与验收复现"></a>
+
+### rc1 兼容修复记录
+
+`v0.1.0` 因 `sqlparser@0.5.2` 引入的 `prettyprinter@0.4.11` 在 rc1 构建失败。`v0.1.1` 将其约束到 `0.4.12`，恢复完整构建与筛查入口。[修复 PR](https://github.com/young9682/nl2sql.mbt/pull/22) · [修复前日志](docs/acceptance/moonbit-rc1/before.log) · [修复后日志](docs/acceptance/moonbit-rc1/after.log) · [v0.1.1 原版复现步骤](https://github.com/young9682/nl2sql.mbt/blob/v0.2.0/README.md#v011-修复与验收复现)
 
 ## Native CLI demo
 
@@ -122,7 +116,7 @@ In PowerShell, replace the `unset` line with the following command.
 Remove-Item Env:NL2SQL_ENDPOINT, Env:NL2SQL_MODEL, Env:NL2SQL_API_KEY, Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
 ```
 
-The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states. All four cases passed on a clean Windows x64 checkout of `main` at `933a8cc` with the pinned rc1 compiler. The default query returned text names and real-valued totals. Ubuntu CI passed its default demo check on the same commit. [Ubuntu CI run](https://github.com/young9682/nl2sql.mbt/actions/runs/47318171527)
+The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states. [Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:16:1) checks the default totals, the policy-limited result and the denial exit code.
 
 | Arguments | Status | Expected result |
 | --- | --- | --- |
@@ -199,52 +193,55 @@ On Windows, use `python` if that is your Python 3 command. The verifier builds t
 
 ### SQL screening and SQLite from a fresh rc1 consumer
 
-A fresh `young9682/rc1-consumer` module built and ran against `main` at `5267b7395803efc8f245e33d045bdd64a3d88533` on Windows x64 with MoonBit `v1.0.0-rc1+3c0520448`. It imports `sqlcheck` and `sqlite` through their public package paths. The workspace resolves `nl2sql` from the pinned Git checkout. [Consumer source](examples/rc1-consumer/main.mbt) · [MoonBit workspace dependencies](https://docs.moonbitlang.com/en/stable/toolchain/moon/module.html#dependency-management)
-
-From the root of this repository, use Bash with the [Native prerequisites](#native-cli-demo). On Windows, start Git Bash from an x64 Visual Studio Developer Command Prompt. The commands create two sibling modules in a new temporary directory.
+For the [Mooncakes installation](#从-mooncakes-独立安装并查询), CI installs the registry package into a new project. To check the source instead, use the following Bash commands from the [verification checkout](https://github.com/young9682/nl2sql.mbt/tree/abe2ddde508d35e846251ba83554269e50ac68af). They reproduce [step 19](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:19:1) by pairing the same [consumer](examples/rc1-consumer/main.mbt) with the current Git snapshot in a temporary workspace.
 
 ```bash
-moon version --all
-scratch="$(mktemp -d)"
-git clone --branch main https://github.com/young9682/nl2sql.mbt.git "$scratch/nl2sql"
-git -C "$scratch/nl2sql" checkout --detach 5267b7395803efc8f245e33d045bdd64a3d88533
-mkdir "$scratch/consumer"
-cp examples/rc1-consumer/{moon.mod,moon.pkg,main.mbt} "$scratch/consumer/"
-cp "$scratch/nl2sql/sqlite/fixtures/orders.db" "$scratch/consumer/"
-printf 'members = ["nl2sql", "consumer"]\n' > "$scratch/moon.work"
-
-cd "$scratch/consumer"
-unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
-moon update
-moon tree
-before="$(sha256sum orders.db)"
-moon build --target native .
-moon run --quiet --target native .
-test "$before" = "$(sha256sum orders.db)" && printf '%s\n' 'SQLite SHA-256 unchanged'
+(
+  set -eo pipefail
+  scratch="$(mktemp -d)"
+  mkdir "$scratch/nl2sql" "$scratch/consumer"
+  git archive HEAD | tar -xf - -C "$scratch/nl2sql"
+  cp "$scratch/nl2sql"/examples/rc1-consumer/{moon.mod,moon.pkg,main.mbt} "$scratch/consumer/"
+  cp "$scratch/nl2sql/sqlite/fixtures/orders.db" "$scratch/consumer/"
+  printf 'members = ["nl2sql", "consumer"]\n' > "$scratch/moon.work"
+  cd "$scratch/consumer"
+  unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
+  moon update
+  moon tree
+  before="$(sha256sum orders.db)"
+  moon build --target native .
+  moon run --quiet --target native .
+  test "$before" = "$(sha256sum orders.db)"
+  echo 'SQLite SHA-256 unchanged'
+)
 ```
 
-`moon tree` lists the sibling `nl2sql` checkout as a workspace member. The consumer accepts the `SELECT`, rejects `DELETE`, and binds `Real(42.5)` to the query's `?` placeholder. It checks the exact column order and typed row, then prints the following output. The database SHA-256 matches before and after the run.
+Here `moon tree` identifies the sibling checkout as a workspace member. The unrestricted query binds `Real(42.5)` and returns the three typed values below. The scoped query exposes only the first two columns. Each denied statement must succeed on the same fixture without the policy.
 
 ```text
-Accepted SELECT and rejected DELETE
+Accepted SELECT and rejected DELETE, both with and without WITH
 {"columns":["id","amount","note"],"rows":[[["Integer","9007199254740993"],["Real",42.5],["Null"]]],"truncated":false}
+ReadPolicy allowed orders.id and orders.amount
+Control passed, policy rejected: SELECT note FROM orders
+Control passed, policy rejected: SELECT amount FROM orders WHERE note IS NOT NULL
+Control passed, policy rejected: SELECT count(*) FROM users
+SQLite SHA-256 unchanged
 ```
 
 ### User-directory audit in sqlc_gen_moonbit
 
-The public fork of `mizchi/sqlc_gen_moonbit` runs the original Native SQLite workflow to create Alice and Bob, update Alice, and delete Bob. On MoonBit `v1.0.0-rc1+3c0520448`, the audit used the public `young9682/nl2sql/planner` API from `main` at `7697577c525de2b2ac39d53231639b183bc6e11d`. The query bound the SQLite integer `1` and returned only Alice Smith (ID 1, `alice.smith@example.com`). The database SHA-256 matched before and after the audit. [Recorded query and rows](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [Compiler, revision, and checksums](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json)
+The [public fork](https://github.com/young9682/sqlc_gen_moonbit/commit/e4352727dfd51129c60cb751543fb31d96242533) extends [mizchi's Native SQLite example](https://github.com/mizchi/sqlc_gen_moonbit/tree/8fa8213b1b4eb33325e5c5045d330daf11eade2d/examples/sqlite_native). Its generated API creates Alice and Bob, updates Alice and deletes Bob. The [audit](https://github.com/young9682/sqlc_gen_moonbit/blob/e4352727dfd51129c60cb751543fb31d96242533/examples/sqlite_native/app/audit.mbt) uses `young9682/nl2sql@0.2.0` from Mooncakes and a fixed planner reply. Only `users.id` and `users.name` are visible. Binding integer `1` to `id >= ?` returns just ID 1 and Alice Smith. Both projecting `email` and filtering on `email IS NOT NULL` succeed without the policy and are rejected with it.
 
-Use PowerShell 7.4 or later with Git, the same rc1 toolchain, MSVC, and the Windows SDK. Set `-SqliteSdk` to a directory containing `include/sqlite3.h`, `lib/sqlite3.lib`, and `bin/sqlite3.dll`. The public audit commit pins `nl2sql` and adapts the extracted `mizchi/sqlite@0.2.1` manifest for rc1 after checking the archive checksum. The verifier supplies a fixed model reply and needs no API key. [Public audit commit](https://github.com/young9682/sqlc_gen_moonbit/commit/3978deec742e78d45bbc787d34351fb5d19cd1a6) · [rc1 verifier patch](docs/acceptance/moonbit-rc1/sqlc-account-audit.patch)
+On Windows x64, use PowerShell 7.4 or later in an MSVC developer environment with Git, the Windows SDK and [the pinned rc1 compiler](#安装指定工具链). Replace the SDK path below with a directory containing `include/sqlite3.h`, `lib/sqlite3.lib` and `bin/sqlite3.dll`. The [verifier](https://github.com/young9682/sqlc_gen_moonbit/blob/e4352727dfd51129c60cb751543fb31d96242533/examples/sqlite_native/verify-nl2sql.ps1) checks the `mizchi/sqlite@0.2.1` archive and adapts its extracted package metadata for rc1 in a temporary workspace. No API key is needed.
 
 ```powershell
-moon version --all
 $audit = Join-Path ([IO.Path]::GetTempPath()) ('sqlc-audit-' + [guid]::NewGuid())
 git clone --branch codex/nl2sql-account-audit https://github.com/young9682/sqlc_gen_moonbit.git $audit
-git -C $audit checkout --detach 3978deec742e78d45bbc787d34351fb5d19cd1a6
+git -C $audit checkout --detach e4352727dfd51129c60cb751543fb31d96242533
 & (Join-Path $audit 'examples/sqlite_native/verify-nl2sql.ps1') -SqliteSdk 'C:\path\to\environment\Library'
 ```
 
-The verifier prints `PASS` and the paths to both JSON reports. The write phase creates accounts with fresh timestamps, so compare the database checksums within each run.
+The verifier prints `PASS` and the paths to the [query result](https://github.com/young9682/sqlc_gen_moonbit/blob/e4352727dfd51129c60cb751543fb31d96242533/examples/sqlite_native/audit-result.json) and [package, compiler and database checksums](https://github.com/young9682/sqlc_gen_moonbit/blob/e4352727dfd51129c60cb751543fb31d96242533/examples/sqlite_native/audit-verification.json). Each write phase uses fresh timestamps. Compare the SHA-256 hashes before and after the audit within the same run.
 
 ## Compare structured planning with direct SQL
 
@@ -292,7 +289,7 @@ moon run --quiet --target native cmd/eval -- --fixture
 moon run --quiet --target native cmd/eval -- --fixture --holdout
 ```
 
-Both replays passed on a clean Windows x64 checkout of `main` at `933a8cc`. The counts below are per path and apply to both the structured plans and the direct SQL replies. Both SQLite fixtures had identical SHA-256 checksums before and after the runs. [Ubuntu CI replay steps](https://github.com/young9682/nl2sql.mbt/actions/runs/47318171527/job/144990470971)
+Both replays passed on Ubuntu with the pinned rc1 compiler. The counts below apply separately to structured plans and direct SQL. [Development log](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:14:1) · [Museum holdout log](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:15:1)
 
 | Fixture set | Cases passed | Expected typed rows | Correct abstentions | False abstentions |
 | --- | ---: | ---: | ---: | ---: |
@@ -381,7 +378,7 @@ node --test examples/wasm-demo/demo.test.mjs
 
 The tests launch the WasmGC demo with model settings unset, compare both builds on all eight fixture questions, and check the SQLite adapter for typed bindings and results, rejection of extra statements and writes, timeout, truncation, and an unchanged snapshot.
 
-On a clean Windows x64 checkout of `main` at `7697577` with the pinned rc1 compiler and Node.js `24.15.0`, both release builds ran without model configuration and printed identical default JSON with `林` at 50 and `Sam` at 20. All eight fixture outputs matched across WasmGC and JS, and all three Node.js tests passed. The Ubuntu CI job also passed its WasmGC and JS demo checks at the same revision. [Ubuntu CI job](https://github.com/young9682/nl2sql.mbt/actions/runs/47327455692/job/145022170784)
+[Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/50585793104/job/156088637811#step:23:1) built both targets on Node.js 24. All eight fixture outputs matched across WasmGC and JS, and all three Node.js tests passed.
 
 ## Schema and SQL screening demo
 
