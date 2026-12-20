@@ -23,6 +23,14 @@
 
 [完整差异 `8b12723…bb68781`](https://github.com/young9682/nl2sql.mbt/compare/8b127239a38cd6ed28cb81f211185992d3f58fad...bb68781dd97c543e6716d95e72dfc8706c7e82b6) 从 11 月最后一次合并算至 12 月 20 日，共 26 笔非合并提交。另有 [rc1 构建修复](https://github.com/young9682/nl2sql.mbt/pull/22) 和 [发布包安装验证](https://github.com/young9682/nl2sql.mbt/pull/31)。代码统计范围及复核命令见[验收补充说明](验收补充说明.md)。
 
+### SQL 筛查为何采用 AST
+
+[12 月 11 日的实验分支](https://github.com/young9682/nl2sql.mbt/commit/633b728f7e8544da4d8a3750c7fd72d5722310eb) 用自研词法器移除了 SQL 解析依赖，以降低 rc1 构建受依赖版本影响的风险。它按分号分隔语句，再检查首个关键字。这样能识别直接以 `DELETE` 开头的写操作，却无法仅凭 `WITH` 区分后续的查询与删除，也无法识别 `SELECT FROM users` 缺少投影列。
+
+[`v0.2.0` 采用的实现](https://github.com/young9682/nl2sql.mbt/commit/2abd02296bc59fecfd65d66a844c8589699d1000) 使用 `sqlparser@0.5.2` 构建抽象语法树（AST），要求每条非空语句都解析为一个查询。代价是需要在 [moon.mod](moon.mod) 中显式约束 `prettyprinter@0.4.12` 以兼容 rc1，并接受[语法覆盖范围](#known-limitations-m1)的限制。例如，合法的递归 CTE 也可能被拒绝。CI 在指定编译器上构建完整模块并运行筛查示例，验证结果见[验收补充说明](验收补充说明.md)。
+
+语法筛查允许多条各自合法的只读查询。真正访问数据库时，[Native 执行器](#native-sqlite-api)只接受单条查询，通过 SQLite 只读连接及授权回调限制访问。表列权限由调用方传入的 [`ReadPolicy`](#native-read-policies) 决定。
+
 ### 验收证据
 
 | 验收项 | 可核验的结果 |
@@ -68,7 +76,32 @@ moon run --quiet --target native cmd/eval -- --fixture --holdout
 - **消费汇总**　[示例策略](examples/spend-policy.json)只开放 `users.id`、`users.name`、`orders.user_id` 和 `orders.amount`。输出为林 50、Sam 20，`context` 只包含这四列及连接它们的外键。
 - **独立库存项目**　[合成仓库数据](examples/inventory-report/warehouse.sql)在两个地区复用 SKU。补货阈值为 5 时只返回 Notebook 0 和 Eraser 5。验证脚本先确认四条对照查询可执行，再检查策略能拒绝读取成本、按成本筛选、读取全部产品列和统计供应商数量，并比对两个数据库的原始字节。
 
-单独执行下面的拒绝用例。相同策略没有开放 `orders.id`，预期 JSON 状态为 `query_rejected`，进程退出码为 `1`。
+### 补货清单和大整数订单号
+
+以下示例在仓库根目录运行，无需模型或 API Key。使用 `v0.2.0` 标签也能复现实例输出。新增的自动断言位于发布后的[库存测试](examples/inventory-report/report_wbtest.mbt)和 [CLI 测试](cmd/nl2sql/main_wbtest.mbt)。
+
+**补货清单**　使用 `orders.db` 内的库存表，补货阈值为 20。下面两次运行只改变最大返回行数。
+
+```bash
+(
+  cd examples/inventory-report
+  moon run --quiet --target native . -- ../../sqlite/fixtures/orders.db 20 10
+  moon run --quiet --target native . -- ../../sqlite/fixtures/orders.db 20 1
+)
+```
+
+| 最大行数 | 按顺序返回的地区、商品和数量 | `status` | `inventory.truncated` |
+| ---: | --- | --- | --- |
+| 10 | east / Tea / 5，west / Coffee / 16 | `complete` | `false` |
+| 1 | east / Tea / 5 | `partial` | `true` |
+
+**大整数订单号**　先在未配置表列限制的情况下按金额查询。SQL 中的 `?` 绑定 `[["Real", 42.5]]`，结果为 `ok`，唯一的单元格为 `["Integer", "9007199254740993"]`。订单号超过 JavaScript 的安全整数范围，JSON 用十进制字符串保留全部数字。
+
+```bash
+moon run --quiet --target native cmd/nl2sql -- --demo large-order-id
+```
+
+再单独运行同一用例并启用消费汇总策略。策略未开放 `orders.id`，预期为 `query_rejected`，不返回 `result`，退出码为 `1`。
 
 ```bash
 moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo large-order-id
@@ -136,6 +169,7 @@ The JSON includes the executed `sql`, bound `params`, typed `result` rows, and t
 | Arguments | Status | Expected result |
 | --- | --- | --- |
 | `--demo` | `ok` | Total spend for `林` is 50 and for `Sam` is 20. |
+| `--demo large-order-id` | `ok` | The order for 42.5 has ID `9007199254740993`, encoded as an integer with a decimal string payload. |
 | `--demo empty-dataset-result` | `empty` | No order amount exceeds 1000. |
 | `--max-rows 1 --demo spend-by-user` | `truncated` | One row for `林`, with `result.truncated` set to `true`. |
 | `--demo unanswerable-profit` | `no_answer` | The replayed reply explains that the database lacks costs. |
@@ -204,7 +238,7 @@ moon update
 python3 examples/inventory-report/verify.py
 ```
 
-On Windows, use `python` if that is your Python 3 command. The verifier builds the inventory module in a temporary workspace against the current `nl2sql` revision. Its four tests cover typed results, write rejection, truncation and scoped inventory reads. The verifier also creates a separate warehouse database and checks four denied queries against successful controls. It runs the sample with model settings cleared, checks for `partial` with an integer quantity of 5 for `Tea` in `east`, and verifies that the SQLite copy stays byte-for-byte identical. [Module and workspace setup](examples/inventory-report/README.md)
+On Windows, use `python` if that is your Python 3 command. The verifier builds the inventory module in a temporary workspace against the current checkout, clears model settings and checks the complete and partial CLI reports at a threshold of 20. The module tests also cover write rejection and scoped reads. A second warehouse database exercises four denied queries against successful controls. The verifier compares both database files byte for byte before and after the checks. [Module and workspace setup](examples/inventory-report/README.md)
 
 ### SQL screening and SQLite from a fresh rc1 consumer
 
