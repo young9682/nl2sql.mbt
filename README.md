@@ -16,12 +16,12 @@
 
 | 能力 | 11 月基线 | 12 月改动与验证 |
 | --- | --- | --- |
-| SQL 筛查 | 只检查语句起始关键字，无法区分 `WITH` 后的读写操作 | [解析查询语法树](https://github.com/young9682/nl2sql.mbt/commit/2abd02296bc59fecfd65d66a844c8589699d1000)，允许 `WITH … SELECT`，拒绝 `WITH … DELETE` 和缺少投影列的查询。[筛查日志](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:10:1) |
-| Native 读取权限 | SQLite 只读连接阻止写入，调用方无法按列授权 | [新增 `ReadPolicy`](https://github.com/young9682/nl2sql.mbt/commit/01bfc324817afb61a8aa167000371b586a969766)，按表和列限制读取。[独立项目](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:20:1) 验证读取备注、按备注筛选和统计未授权表均被拒绝。 |
-| 规划器与 CLI | 规划器使用完整的数据库结构 | [生成、重试和执行使用同一策略](https://github.com/young9682/nl2sql.mbt/commit/d97506d485fc0be49d04aeae2d31c5173e30297a)。[CLI 对照](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:17:1) 验证消费汇总成功，查询未授权的订单号返回 `query_rejected`。 |
-| 实际接入 | 已有库存查询示例 | [新增跨地区补货场景](https://github.com/young9682/nl2sql.mbt/commit/b20524ea31d769ff505fc356cea0f634309b933c)。[库存测试](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:18:1) 核对补货结果、四条越权查询和数据库内容。 |
+| SQL 筛查 | 只检查语句起始关键字，无法区分 `WITH` 后的读写操作 | [解析查询语法树](https://github.com/young9682/nl2sql.mbt/commit/2abd02296bc59fecfd65d66a844c8589699d1000)，允许 `WITH … SELECT`，拒绝 `WITH … DELETE` 和缺少投影列的查询。[筛查日志](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:10:1) |
+| Native 读取权限 | SQLite 只读连接阻止写入，调用方无法按列授权 | [新增 `ReadPolicy`](https://github.com/young9682/nl2sql.mbt/commit/01bfc324817afb61a8aa167000371b586a969766)，按表和列限制读取。[独立项目](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:20:1) 验证读取备注、按备注筛选和统计未授权表均被拒绝。 |
+| 规划器与 CLI | 规划器使用完整的数据库结构 | [生成、重试和执行使用同一策略](https://github.com/young9682/nl2sql.mbt/commit/d97506d485fc0be49d04aeae2d31c5173e30297a)。[CLI 对照](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:17:1) 验证消费汇总成功，查询未授权的订单号返回 `query_rejected`。 |
+| 实际接入 | 已有库存查询示例 | [新增跨地区补货场景](https://github.com/young9682/nl2sql.mbt/commit/b20524ea31d769ff505fc356cea0f634309b933c)。[库存测试](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:18:1) 核对补货结果、四条越权查询和数据库内容。 |
 
-[完整差异 `8b12723…bb68781`](https://github.com/young9682/nl2sql.mbt/compare/8b127239a38cd6ed28cb81f211185992d3f58fad...bb68781dd97c543e6716d95e72dfc8706c7e82b6) 从 11 月最后一次合并算至 12 月 20 日，共 26 笔非合并提交。另有 [rc1 构建修复](https://github.com/young9682/nl2sql.mbt/pull/22) 和 [发布包安装验证](https://github.com/young9682/nl2sql.mbt/pull/31)。代码统计范围及复核命令见[验收补充说明](验收补充说明.md)。
+[完整差异 `8b12723…2837bf1`](https://github.com/young9682/nl2sql.mbt/compare/8b127239a38cd6ed28cb81f211185992d3f58fad...2837bf1aebfe56b167d15f5ef884a77576c7395f) 从 11 月最后一次合并算至 12 月 20 日，共 31 笔非合并提交。另有 [rc1 构建修复](https://github.com/young9682/nl2sql.mbt/pull/22) 和 [发布包安装验证](https://github.com/young9682/nl2sql.mbt/pull/31)。代码统计范围及复核命令见[验收补充说明](验收补充说明.md)。
 
 ### SQL 筛查为何采用 AST
 
@@ -33,11 +33,17 @@
 
 ### 验收证据
 
-| 验收项 | 可核验的结果 |
-| --- | --- |
-| [发布源码 `0a3b741`](https://github.com/young9682/nl2sql.mbt/tree/0a3b74192cfb7f3943b8689fcaa4e9d72eb53d08) | [Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/49320589235/job/151762440921) 通过完整构建、SQL 筛查、Native 78/78、独立库存项目 4/4、Wasm 29/29 和 Node.js 3/3。 |
-| [Mooncakes 独立安装](#从-mooncakes-独立安装并查询) | [合并后 Ubuntu CI 第 20 步](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:20:1) 在新项目下载 `young9682/nl2sql@0.2.0`，验证参数绑定、三条越权查询被拒绝及数据库 SHA-256 不变。 |
-| [第三方用户目录审计](#user-directory-audit-in-sqlc_gen_moonbit) | [公开 fork `e435272`](https://github.com/young9682/sqlc_gen_moonbit/commit/e4352727dfd51129c60cb751543fb31d96242533) 在 Windows x64 使用同一发布包。结果只有 ID 和姓名，直接读取邮箱、按邮箱筛选均被拒绝。[查询与结果](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [版本与校验和](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json) |
+两次 Ubuntu 26.04 CI 均使用 MoonBit `1.0.0-rc1+3c0520448`，通过完整构建、`moon run cmd/main` 和无密钥 Native CLI 演示。最后一列为独立项目实际从 Mooncakes 安装的版本。
+
+| 验证阶段 | Ubuntu CI | Native | 独立库存项目 | Wasm 核心 | Node.js | Mooncakes 安装版本 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 发布时 · [`v0.2.0` 源码 `0a3b741`](https://github.com/young9682/nl2sql.mbt/tree/0a3b74192cfb7f3943b8689fcaa4e9d72eb53d08) | [26 步通过](https://github.com/young9682/nl2sql.mbt/actions/runs/49320589235/job/151762440921) | 78/78 | 4/4 | 29/29 | 3/3 | [`0.1.1`](https://github.com/young9682/nl2sql.mbt/actions/runs/49320589235/job/151762440921#step:20:1) |
+| 发布后 · [`main` 快照 `2837bf1`](https://github.com/young9682/nl2sql.mbt/tree/2837bf1aebfe56b167d15f5ef884a77576c7395f) | [26 步通过](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623) | 79/79 | 5/5 | 29/29 | 3/3 | [`0.2.0`](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:20:1) |
+
+[PR #33](https://github.com/young9682/nl2sql.mbt/pull/33) 为[大整数订单号 CLI](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:17:1) 和[库存完整结果与截断](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:18:1) 各增加一项测试。库与 CLI 的查询实现及样例数据库保持不变。[复现发布后的回归测试](验收补充说明.md#发布后的两项回归检查) · [逐条运行两个示例](#补货清单和大整数订单号)
+
+- **独立安装**　[从 Mooncakes 安装 `0.2.0`](#从-mooncakes-独立安装并查询) 后，参数化查询成功，三条越权查询均被拒绝，数据库 SHA-256 不变。
+- **第三方用户目录审计**　[公开 fork `e435272`](https://github.com/young9682/sqlc_gen_moonbit/commit/e4352727dfd51129c60cb751543fb31d96242533) 在 Windows x64 使用同一发布包。仅返回 ID 和姓名，直接读取邮箱、按邮箱筛选均被拒绝。[复现命令](#user-directory-audit-in-sqlc_gen_moonbit) · [查询与结果](docs/acceptance/moonbit-rc1/sqlc-audit-result.json) · [版本与校验和](docs/acceptance/moonbit-rc1/sqlc-audit-verification.json)
 
 ### 安装指定工具链
 
@@ -55,7 +61,7 @@ moon version --all
 
 ### 从 v0.2.0 标签复现
 
-在 Bash 中执行。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
+以下 Bash 命令检出发布标签，预期 Native 78/78、独立库存项目 4/4。演示使用固定模型回复和真实 SQLite 查询，无需 API Key。
 
 ```bash
 git clone --branch v0.2.0 --depth 1 https://github.com/young9682/nl2sql.mbt.git nl2sql-v0.2.0
@@ -111,7 +117,7 @@ moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.js
 
 ### 从 Mooncakes 独立安装并查询
 
-发布标签中的旧安装测试固定为 `0.1.1`。[合并后的验收代码 `bb68781`](https://github.com/young9682/nl2sql.mbt/tree/bb68781dd97c543e6716d95e72dfc8706c7e82b6) 使用 `0.2.0`，库与 CLI 源码和发布标签一致。下面的 Bash 命令从该提交复制调用代码与样例数据库，在源码目录外新建项目。库由 `moon add` 安装，`moon tree` 必须显示精确版本且没有本地工作区标记。[下载与运行日志](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:20:1)
+发布时的 CI 固定安装 `0.1.1`。[验收快照 `2837bf1`](https://github.com/young9682/nl2sql.mbt/tree/2837bf1aebfe56b167d15f5ef884a77576c7395f) 验证了 `0.2.0`。下面的 Bash 命令从该提交复制调用代码与样例数据库，在源码目录外新建项目。库由 `moon add` 安装，`moon tree` 必须显示精确版本且没有本地工作区标记。[下载与运行日志](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:20:1)
 
 ```bash
 (
@@ -119,7 +125,7 @@ moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.js
   scratch="$(mktemp -d)"
   git clone https://github.com/young9682/nl2sql.mbt.git "$scratch/source"
   cd "$scratch/source"
-  git checkout --detach bb68781dd97c543e6716d95e72dfc8706c7e82b6
+  git checkout --detach 2837bf1aebfe56b167d15f5ef884a77576c7395f
   moon update
   consumer="$scratch/registry-consumer"
   moon new "$consumer" --user young9682 --name registry-consumer
@@ -164,7 +170,7 @@ In PowerShell, replace the `unset` line with the following command.
 Remove-Item Env:NL2SQL_ENDPOINT, Env:NL2SQL_MODEL, Env:NL2SQL_API_KEY, Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
 ```
 
-The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states. CI checks the [default totals](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:16:1), then verifies the [policy-limited result and denial exit code](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:17:1).
+The JSON includes the executed `sql`, bound `params`, typed `result` rows, and the schema and foreign keys in `context`. Use the arguments below after the `--` separator to check the main result states. CI checks the [default totals](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:16:1), then verifies the [policy-limited result and denial exit code](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:17:1).
 
 | Arguments | Status | Expected result |
 | --- | --- | --- |
@@ -242,14 +248,15 @@ On Windows, use `python` if that is your Python 3 command. The verifier builds t
 
 ### SQL screening and SQLite from a fresh rc1 consumer
 
-For the [Mooncakes installation](#从-mooncakes-独立安装并查询), CI installs the registry package into a new project. To check the source instead, use the following Bash commands from the [verification checkout](https://github.com/young9682/nl2sql.mbt/tree/bb68781dd97c543e6716d95e72dfc8706c7e82b6). They reproduce [step 19](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:19:1) by pairing the same [consumer](examples/rc1-consumer/main.mbt) with the current Git snapshot in a temporary workspace.
+CI tests the [Mooncakes package](#从-mooncakes-独立安装并查询) in a separate project. To reproduce [the source integration in step 19](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:19:1), run the commands below from a full clone that includes [`2837bf1`](https://github.com/young9682/nl2sql.mbt/tree/2837bf1aebfe56b167d15f5ef884a77576c7395f). A shallow clone of the release tag lacks this commit. The workspace pairs the [consumer](examples/rc1-consumer/main.mbt) with the library from the same snapshot.
 
 ```bash
 (
   set -eo pipefail
+  snapshot=2837bf1aebfe56b167d15f5ef884a77576c7395f
   scratch="$(mktemp -d)"
   mkdir "$scratch/nl2sql" "$scratch/consumer"
-  git archive HEAD | tar -xf - -C "$scratch/nl2sql"
+  git archive "$snapshot" | tar -xf - -C "$scratch/nl2sql"
   cp "$scratch/nl2sql"/examples/rc1-consumer/{moon.mod,moon.pkg,main.mbt} "$scratch/consumer/"
   cp "$scratch/nl2sql/sqlite/fixtures/orders.db" "$scratch/consumer/"
   printf 'members = ["nl2sql", "consumer"]\n' > "$scratch/moon.work"
@@ -338,7 +345,7 @@ moon run --quiet --target native cmd/eval -- --fixture
 moon run --quiet --target native cmd/eval -- --fixture --holdout
 ```
 
-Both replays passed on Ubuntu with the pinned rc1 compiler. The counts below apply separately to structured plans and direct SQL. [Development log](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:14:1) · [Museum holdout log](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:15:1)
+Both replays passed on Ubuntu with the pinned rc1 compiler. The counts below apply separately to structured plans and direct SQL. [Development log](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:14:1) · [Museum holdout log](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:15:1)
 
 | Fixture set | Cases passed | Expected typed rows | Correct abstentions | False abstentions |
 | --- | ---: | ---: | ---: | ---: |
@@ -427,7 +434,7 @@ node --test examples/wasm-demo/demo.test.mjs
 
 The tests launch the WasmGC demo with model settings unset, compare both builds on all eight fixture questions, and check the SQLite adapter for typed bindings and results, rejection of extra statements and writes, timeout, truncation, and an unchanged snapshot.
 
-[Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/50586663405/job/156091319770#step:23:1) built both targets on Node.js 24. All eight fixture outputs matched across WasmGC and JS, and all three Node.js tests passed.
+[Ubuntu CI](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:23:1) built both targets on Node.js 24. All eight fixture outputs matched across WasmGC and JS, and all three Node.js tests passed.
 
 ## Schema and SQL screening demo
 
