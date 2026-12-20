@@ -12,6 +12,9 @@ def verify():
     repository = example.parents[1]
     build_dir = repository / "_build"
     build_dir.mkdir(exist_ok=True)
+    # rc1's nested prebuild cache can exceed MAX_PATH during Windows cleanup.
+    if os.name == "nt" and build_dir.drive.endswith(":"):
+        build_dir = Path("\\\\?\\" + str(build_dir))
 
     snapshot = (repository / "sqlite/fixtures/orders.db").read_bytes()
     env = os.environ.copy()
@@ -43,34 +46,39 @@ def verify():
         subprocess.run(
             ["moon", "test", "--target", "native", "."], cwd=project, env=env, check=True
         )
-        output = subprocess.run(
-            [
-                "moon", "run", "--quiet", "--target", "native", ".", "--",
-                str(fixture), "20", "1",
-            ],
-            cwd=project,
-            env=env,
-            check=True,
-            stdout=subprocess.PIPE,
-            encoding="utf-8",
-        ).stdout
-        expected = {
-            "status": "partial",
-            "inventory": {
-                "columns": ["region", "title", "available"],
-                "rows": [[["Text", "east"], ["Text", "Tea"], ["Integer", "5"]]],
-                "truncated": True,
-            },
-        }
-        if json.loads(output) != expected:
-            raise SystemExit(f"Unexpected inventory report\n{output}")
+        rows = [
+            [["Text", "east"], ["Text", "Tea"], ["Integer", "5"]],
+            [["Text", "west"], ["Text", "Coffee"], ["Integer", "16"]],
+        ]
+        for limit, status in [(10, "complete"), (1, "partial")]:
+            output = subprocess.run(
+                [
+                    "moon", "run", "--quiet", "--target", "native", ".", "--",
+                    str(fixture), "20", str(limit),
+                ],
+                cwd=project,
+                env=env,
+                check=True,
+                stdout=subprocess.PIPE,
+                encoding="utf-8",
+            ).stdout
+            expected = {
+                "status": status,
+                "inventory": {
+                    "columns": ["region", "title", "available"],
+                    "rows": rows[:limit],
+                    "truncated": status == "partial",
+                },
+            }
+            if json.loads(output) != expected:
+                raise SystemExit(f"Unexpected inventory report for limit {limit}\n{output}")
+            print(output.strip())
         if warehouse.read_bytes() != warehouse_snapshot:
             raise SystemExit("Warehouse data changed during policy verification.")
         if fixture.read_bytes() != snapshot:
             raise SystemExit("The SQLite snapshot changed during verification.")
 
     print("Warehouse report verified. All four restricted reads denied.")
-    print(output.strip())
     print("Independent inventory report verified. SQLite snapshot unchanged.")
 
 
