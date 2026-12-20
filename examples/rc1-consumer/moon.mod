@@ -5,5 +5,5 @@ version = "0.1.0"
 preferred_target = "native"
 
 import {
-  "young9682/nl2sql@0.1.0",
+  "young9682/nl2sql@0.2.0",
 }
