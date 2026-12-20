@@ -67,6 +67,7 @@ jobs:
           unset NL2SQL_ENDPOINT NL2SQL_MODEL NL2SQL_API_KEY OPENAI_API_KEY
           demo=(moon run --quiet --target native cmd/nl2sql -- --policy examples/spend-policy.json --demo)
           "${demo[@]}" > allowed.json
+          moon run --quiet --target native cmd/nl2sql -- --demo large-order-id > order.json
           code=0
           "${demo[@]}" large-order-id > denied.json || code=$?
           test "$code" -eq 1
@@ -79,6 +80,11 @@ jobs:
           tables = allowed["context"]["schema"]["tables"]
           visible = {t["name"]: [c["name"] for c in t["columns"]] for t in tables}
           assert visible == {"users": ["id", "name"], "orders": ["user_id", "amount"]}
+          order = json.loads(Path("order.json").read_text(encoding="utf-8"))
+          assert order["status"] == "ok" and order["params"] == [["Real", 42.5]]
+          assert order["result"]["rows"] == [[["Integer", "9007199254740993"]]]
+          assert order["result"]["truncated"] is False
+          print("Unrestricted order ID verified:", order["result"]["rows"][0][0][1])
           denied = json.loads(Path("denied.json").read_text(encoding="utf-8"))
           assert denied["status"] == "query_rejected" and "result" not in denied
           PY

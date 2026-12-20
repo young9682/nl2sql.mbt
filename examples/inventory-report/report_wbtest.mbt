@@ -14,6 +14,27 @@ test "inventory report reads typed data through the public dependency" {
 }
 
 ///|
+test "inventory report returns the complete two-region list at threshold 20" {
+  let report = report_json(low_stock(fixture(), 20L, max_rows=10))
+  assert_true(
+    report
+    is {
+      "status": "complete",
+      "inventory": {
+        "columns": ["region", "title", "available"],
+        "rows": [
+          [["Text", "east"], ["Text", "Tea"], ["Integer", "5"]],
+          [["Text", "west"], ["Text", "Coffee"], ["Integer", "16"]],
+        ],
+        "truncated": false,
+        ..
+      },
+      ..
+    },
+  )
+}
+
+///|
 test "inventory report labels a limited result as partial" {
   let result = low_stock(fixture(), 20L, max_rows=1)
   let report = report_json(result)

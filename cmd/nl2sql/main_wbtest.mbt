@@ -26,6 +26,28 @@ async test "demo replays a question against SQLite and returns executed SQL and 
 }
 
 ///|
+async test "large-order-id binds the amount and preserves the exact integer in CLI JSON" {
+  let args = ["--demo", "large-order-id"]
+  let output = run(args[:])
+  assert_true(
+    output
+    is {
+      "status": "ok",
+      "sql": String(sql),
+      "params": [["Real", 42.5]],
+      "result": {
+        "columns": ["id"],
+        "rows": [[["Integer", "9007199254740993"]]],
+        "truncated": false,
+        ..
+      },
+      ..
+    } &&
+    sql.contains("?"),
+  )
+}
+
+///|
 async test "CLI distinguishes an empty query from an unanswerable question" {
   let empty_args = ["--demo", "empty-dataset-result"]
   let empty = run(empty_args[:])
