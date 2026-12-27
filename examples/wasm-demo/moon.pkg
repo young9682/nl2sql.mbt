@@ -11,12 +11,8 @@ supported_targets = "+wasm-gc+js"
 
 warnings = "-79"
 
+pkgtype(kind: "foreign_library")
+
 options(
-  link: {
-    "wasm-gc": {
-      "exports": [ "compile_demo_reply" ],
-      "use-js-builtin-string": true,
-    },
-    "js": { "exports": [ "compile_demo_reply" ] },
-  },
+  link: { "wasm-gc": { "use-js-builtin-string": true } },
 )

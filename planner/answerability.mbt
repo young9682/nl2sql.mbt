@@ -139,11 +139,7 @@ fn is_simple_identifier(name : String) -> Bool {
 
 ///|
 fn answerability_fields(reply : String) -> Map[String, Json] raise PlannerError {
-  let output = @json.parse(
-    reply,
-    max_nesting_depth=32,
-    reject_duplicate_keys=true,
-  ) catch {
+  let output = @json.parse(reply, reject_duplicate_keys=true) catch {
     _ => raise InvalidReply("answerability reply is not valid JSON")
   }
   guard output is Object(fields) && fields.length() == 1 else {

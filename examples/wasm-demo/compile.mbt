@@ -70,6 +70,7 @@ fn decode_catalog(source : String) -> @lib.Catalog raise {
 
 ///|
 /// JSON interface for the host that supplies the SQLite catalog and executes SQL.
+#export_name("compile_demo_reply")
 pub fn compile_demo_reply(catalog_json : String, reply : String) -> String {
   let response : Json = try {
     let catalog = decode_catalog(catalog_json)

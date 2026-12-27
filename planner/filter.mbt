@@ -146,11 +146,7 @@ pub async fn review_text_filter(
   if !allows_text_equality(question) {
     return original
   }
-  let parsed = @json.parse(
-    reply,
-    max_nesting_depth=32,
-    reject_duplicate_keys=true,
-  ) catch {
+  let parsed = @json.parse(reply, reject_duplicate_keys=true) catch {
     _ => return original
   }
   guard parsed is { "plan": Object(fields), .. } &&
@@ -185,11 +181,7 @@ pub async fn review_text_filter(
   context["question"] = Json::string(question)
   let raw = review(Json::object(context).stringify())
   let unchanged = (reply, Some(raw))
-  let decision = @json.parse(
-    raw,
-    max_nesting_depth=8,
-    reject_duplicate_keys=true,
-  ) catch {
+  let decision = @json.parse(raw, reject_duplicate_keys=true) catch {
     _ => return unchanged
   }
   guard decision is Object(answer) &&

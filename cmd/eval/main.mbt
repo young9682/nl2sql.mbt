@@ -261,11 +261,7 @@ async fn compare_case(
         NoAnswer(reason) => grade_abstention(question, reason)
       }
     } else {
-      let output = @json.parse(
-        reply,
-        max_nesting_depth=32,
-        reject_duplicate_keys=true,
-      )
+      let output = @json.parse(reply, reject_duplicate_keys=true)
       match output {
         Object(fields) if fields.length() == 1 =>
           match (fields.get("sql"), fields.get("no_answer")) {
