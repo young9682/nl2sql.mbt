@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/core/debug",
   "moonbitlang/core/env",
@@ -9,6 +8,10 @@ import {
   "young9682/nl2sql/planner",
   "young9682/nl2sql/sqlite",
 }
+
+import {
+  "moonbitlang/async",
+} for "wbtest"
 
 supported_targets = "native"
 
