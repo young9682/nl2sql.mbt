@@ -8,10 +8,12 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      MOONBIT_VERSION: '1.0.0-rc3+59b6157b9'
     steps:
       - uses: actions/checkout@v4
       - name: Install MoonBit toolchain
-        run: curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc1+3c0520448'
+        run: curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
       - name: Add moon to PATH
         run: echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Verify MoonBit compiler version
@@ -19,7 +21,7 @@ jobs:
           set -o pipefail
           mkdir -p acceptance-logs
           moon version --all | tee acceptance-logs/toolchain.log
-          grep -F 'moonc v1.0.0-rc1+3c0520448 ' acceptance-logs/toolchain.log
+          grep -F "moonc v$MOONBIT_VERSION " acceptance-logs/toolchain.log
       - name: moon update (refresh registry index)
         run: moon update
       - name: moon fmt --check
@@ -41,12 +43,13 @@ jobs:
           grep -Fx 'OK       [SELECT 1; SELECT 2] (2 statement(s))' acceptance-logs/sql-screening.log
           grep -Fx 'REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)' acceptance-logs/sql-screening.log
           grep -F 'REJECTED [WITH ids AS (SELECT id FROM users) DELETE FROM users] -> statement 1:' acceptance-logs/sql-screening.log
+          grep -Fx 'REJECTED [SELECT FROM users] -> statement 1: missing SELECT projection' acceptance-logs/sql-screening.log
           grep -Fx 'REJECTED [] -> no statements' acceptance-logs/sql-screening.log
-      - name: Upload rc1 acceptance logs
+      - name: Upload rc3 acceptance logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: moonbit-rc1-acceptance
+          name: moonbit-rc3-acceptance
           path: acceptance-logs/
       - name: moon check (native)
         run: moon check --target native
@@ -90,7 +93,7 @@ jobs:
           PY
       - name: Verify the independent inventory report module
         run: python3 examples/inventory-report/verify.py
-      - name: Verify SQL screening and SQLite in the independent rc1 consumer
+      - name: Verify SQL screening and SQLite in the independent source consumer
         shell: bash
         run: |
           scratch="$(mktemp -d)"
@@ -108,7 +111,7 @@ jobs:
           moon run --quiet --target native .
           test "$before" = "$(sha256sum orders.db)"
           printf '%s\n' 'SQLite SHA-256 unchanged'
-      - name: Verify Mooncakes nl2sql 0.2.0 and read policies in a fresh rc1 consumer
+      - name: Verify Mooncakes nl2sql 0.2.0 and read policies in a fresh registry consumer
         shell: bash
         run: |
           consumer="$(mktemp -d)/registry-consumer"
@@ -131,6 +134,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Test portable packages on WasmGC and JS
+        run: |
+          moon test --target wasm-gc
+          moon test --target js
       - name: Build and verify the credential-free Wasm demo
         run: |
           npm ci --prefix examples/wasm-demo --ignore-scripts
