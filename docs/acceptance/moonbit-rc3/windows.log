@@ -1,0 +1,50 @@
+2026-12-27 | Windows x64 | MSVC | Node.js v26.14.0
+Selected command output. Local paths omitted. Replay counts extracted from JSON.
+
+moonc v1.0.0-rc3+59b6157b9 (2026-12-22)
+Source: 796b4849c9fcac27b0eb238180cb3182115951f9
+Finished. moon: ran 103 tasks, now up to date (10 warnings, 0 errors)
+OK       [SELECT id, email FROM users] (1 statement(s))
+OK       [WITH big AS (SELECT * FROM orders) SELECT * FROM big] (1 statement(s))
+OK       [SELECT 1; SELECT 2] (2 statement(s))
+REJECTED [WITH ids AS (SELECT id FROM users) DELETE FROM users] -> statement 1: invalid or unsupported read-only query
+REJECTED [DELETE FROM users] -> statement 1: not a read-only query (starts with Delete)
+REJECTED [DROP TABLE orders] -> statement 1: not a read-only query (starts with Drop)
+REJECTED [SELECT FROM users] -> statement 1: missing SELECT projection
+REJECTED [SELEC * FRMO users] -> statement 1: not a read-only query (starts with identifier 'selec')
+REJECTED [] -> no statements
+
+native | Total tests: 79, passed: 79, failed: 0.
+wasm | Total tests: 29, passed: 29, failed: 0.
+wasm-gc | Total tests: 29, passed: 29, failed: 0.
+js | Total tests: 29, passed: 29, failed: 0.
+inventory | Total tests: 5, passed: 5, failed: 0.
+node | ℹ pass 3 / ℹ fail 0
+Warehouse report verified. All four restricted reads denied.
+Independent inventory report verified. SQLite snapshot unchanged.
+
+fixture eval/questions.json structured result_accuracy=6/6 correct_abstention_rate=2/2 false_abstention_rate=0/6 invalid_output_rate=0/8
+fixture eval/questions.json direct_sql result_accuracy=6/6 correct_abstention_rate=2/2 false_abstention_rate=0/6 invalid_output_rate=0/8
+fixture eval/holdout/questions.json structured result_accuracy=12/12 correct_abstention_rate=8/8 false_abstention_rate=0/12 invalid_output_rate=0/20
+fixture eval/holdout/questions.json direct_sql result_accuracy=12/12 correct_abstention_rate=8/8 false_abstention_rate=0/12 invalid_output_rate=0/20
+
+Release source: v0.2.0 (0a3b74192cfb7f3943b8689fcaa4e9d72eb53d08)
+native | Total tests: 78, passed: 78, failed: 0.
+wasm | Total tests: 29, passed: 29, failed: 0.
+inventory | Total tests: 4, passed: 4, failed: 0.
+
+Independent Mooncakes consumer
+Downloading young9682/nl2sql@0.2.0
+└─ young9682/nl2sql -> young9682/nl2sql@0.2.0
+   ├─ moonbit-community/prettyprinter -> moonbit-community/prettyprinter@0.4.12
+   ├─ moonbit-community/sqlparser -> moonbit-community/sqlparser@0.5.2
+   │  ├─ moonbit-community/prettyprinter -> moonbit-community/prettyprinter@0.4.12
+   │  └─ moonbitlang/x -> moonbitlang/x@0.5.5
+   └─ moonbitlang/async -> moonbitlang/async@0.22.5
+Accepted SELECT and rejected DELETE, both with and without WITH
+{"columns":["id","amount","note"],"rows":[[["Integer","9007199254740993"],["Real",42.5],["Null"]]],"truncated":false}
+ReadPolicy allowed orders.id and orders.amount
+Control passed, policy rejected: SELECT note FROM orders
+Control passed, policy rejected: SELECT amount FROM orders WHERE note IS NOT NULL
+Control passed, policy rejected: SELECT count(*) FROM users
+orders.db SHA-256 before and after: 4462cefb2d3445318110997f66f942a7270e195bc411a5ecab04ee239adeecba

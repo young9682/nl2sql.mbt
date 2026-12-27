@@ -1,0 +1,46 @@
+{
+  "verification": {
+    "nl2sql_package": "young9682/nl2sql@0.2.0",
+    "moonbit_compiler": "v1.0.0-rc3+59b6157b9 (2026-12-22)",
+    "mizchi_sqlite_archive_sha256": "2a5ea87339ddefc5055bd64c8f2f34d2cb9e3b8b0d393bc4207aa459b4aeeaad",
+    "database_sha256_before_audit": "a1cf3549269a788d4a78b63ff173f952f5c7f329f45fc16dd3f9de112098993b",
+    "database_sha256_after_audit": "a1cf3549269a788d4a78b63ff173f952f5c7f329f45fc16dd3f9de112098993b"
+  },
+  "audit": {
+    "question": "Which accounts remain with a user ID of at least 1?",
+    "sql": "SELECT \"users\".\"id\", \"users\".\"name\" FROM \"users\" WHERE \"users\".\"id\" >= ? ORDER BY 1 ASC",
+    "params": [
+      [
+        "Integer",
+        "1"
+      ]
+    ],
+    "result": {
+      "columns": [
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          [
+            "Integer",
+            "1"
+          ],
+          [
+            "Text",
+            "Alice Smith"
+          ]
+        ]
+      ],
+      "truncated": false
+    },
+    "visible_columns": [
+      "id",
+      "name"
+    ],
+    "successful_controls_rejected_by_policy": [
+      "SELECT email FROM users",
+      "SELECT name FROM users WHERE email IS NOT NULL"
+    ]
+  }
+}
