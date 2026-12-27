@@ -69,7 +69,7 @@ moon run --quiet --target native cmd/nl2sql -- --demo large-order-id
 [PR #33](https://github.com/young9682/nl2sql.mbt/pull/33) 为[大整数订单号 CLI](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:17:1) 和[库存完整结果与截断](https://github.com/young9682/nl2sql.mbt/actions/runs/50594560398/job/156115588623#step:18:1) 各增加一项测试。该 PR 没有改动查询实现或样例数据库。[复现发布后的回归测试](验收补充说明.md#发布后的两项回归检查) · [逐条运行两个示例](#补货清单和大整数订单号)
 
 - **独立安装**　[从 Mooncakes 安装 `0.2.0` 并复现参数化查询](#从-mooncakes-独立安装并查询)。
-- **第三方用户目录审计**　[公开 fork `e435272`](https://github.com/young9682/sqlc_gen_moonbit/commit/e4352727dfd51129c60cb751543fb31d96242533) 在 Windows x64 上用 rc3 和 Mooncakes `0.2.0` 复测。仅返回 ID 和姓名，直接读取邮箱、按邮箱筛选均被拒绝。[复现命令](#user-directory-audit-in-sqlc_gen_moonbit) · [rc3 查询、结果与校验和](docs/acceptance/moonbit-rc3/sqlc-audit.json)
+- **第三方用户目录审计**　Windows x64 上可直接运行 [fork `545875f` 的校验脚本](https://github.com/young9682/sqlc_gen_moonbit/blob/545875fece49cadd8d918df7fb0ce562065e3603/examples/sqlite_native/verify-nl2sql.ps1)。脚本使用 rc3 和 Mooncakes `0.2.0`，无需修改检出的文件。仅返回 ID 和姓名，直接读取邮箱、按邮箱筛选均被拒绝。[复现命令](#user-directory-audit-in-sqlc_gen_moonbit) · [查询、结果与校验和](docs/acceptance/moonbit-rc3/sqlc-audit.json)
 
 ### 安装指定工具链
 
@@ -314,21 +314,27 @@ SQLite SHA-256 unchanged
 
 ### User-directory audit in sqlc_gen_moonbit
 
-The [public fork](https://github.com/young9682/sqlc_gen_moonbit/commit/e4352727dfd51129c60cb751543fb31d96242533) extends [mizchi's Native SQLite example](https://github.com/mizchi/sqlc_gen_moonbit/tree/8fa8213b1b4eb33325e5c5045d330daf11eade2d/examples/sqlite_native). Its generated API creates Alice and Bob, updates Alice and deletes Bob. The [audit](https://github.com/young9682/sqlc_gen_moonbit/blob/e4352727dfd51129c60cb751543fb31d96242533/examples/sqlite_native/app/audit.mbt) uses `young9682/nl2sql@0.2.0` from Mooncakes and a fixed planner reply. Only `users.id` and `users.name` are visible. Binding integer `1` to `id >= ?` returns just ID 1 and Alice Smith. Both projecting `email` and filtering on `email IS NOT NULL` succeed without the policy and are rejected with it.
+The [public fork](https://github.com/young9682/sqlc_gen_moonbit/commit/545875fece49cadd8d918df7fb0ce562065e3603) extends [mizchi's Native SQLite example](https://github.com/mizchi/sqlc_gen_moonbit/tree/8fa8213b1b4eb33325e5c5045d330daf11eade2d/examples/sqlite_native). Its generated API creates Alice and Bob, updates Alice and deletes Bob. The [audit](https://github.com/young9682/sqlc_gen_moonbit/blob/545875fece49cadd8d918df7fb0ce562065e3603/examples/sqlite_native/app/audit.mbt) uses `young9682/nl2sql@0.2.0` from Mooncakes and a fixed planner reply. Only `users.id` and `users.name` are visible. Binding integer `1` to `id >= ?` returns just ID 1 and Alice Smith. Both projecting `email` and filtering on `email IS NOT NULL` succeed without the policy and are rejected with it.
 
-On Windows x64, use PowerShell 7.4 or later in an MSVC developer environment with Git, the Windows SDK and [the pinned rc3 compiler](#安装指定工具链). Replace the SDK path below with a directory containing `include/sqlite3.h`, `lib/sqlite3.lib` and `bin/sqlite3.dll`. The [verifier](https://github.com/young9682/sqlc_gen_moonbit/blob/e4352727dfd51129c60cb751543fb31d96242533/examples/sqlite_native/verify-nl2sql.ps1) checks the `mizchi/sqlite@0.2.1` archive and adapts its extracted package metadata in a temporary workspace. The fork pins rc1. The following commands update only the expected compiler version in a disposable checkout. They leave the application, the package version and all assertions intact.
+On Windows x64, open PowerShell 7.4 or later in an MSVC developer environment with Git, the Windows SDK and [MoonBit `1.0.0-rc3+59b6157b9`](#安装指定工具链). When prompted, enter the SQLite SDK directory containing `include/sqlite3.h`, `lib/sqlite3.lib` and `bin/sqlite3.dll`. For an active Conda environment with SQLite, the script below uses its `Library` directory by default.
 
 ```powershell
+$sdk = if ($env:CONDA_PREFIX -and (Test-Path "$env:CONDA_PREFIX\Library\lib\sqlite3.lib")) {
+  Join-Path $env:CONDA_PREFIX 'Library'
+} else {
+  Read-Host 'SQLite SDK directory'
+}
 $audit = Join-Path ([IO.Path]::GetTempPath()) ('sqlc-audit-' + [guid]::NewGuid())
 git clone --branch codex/nl2sql-account-audit https://github.com/young9682/sqlc_gen_moonbit.git $audit
-git -C $audit checkout --detach e4352727dfd51129c60cb751543fb31d96242533
+git -C $audit checkout --detach 545875fece49cadd8d918df7fb0ce562065e3603
 $verify = Join-Path $audit 'examples/sqlite_native/verify-nl2sql.ps1'
-$original = [IO.File]::ReadAllText($verify)
-[IO.File]::WriteAllText($verify, $original.Replace('1.0.0-rc1+3c0520448', '1.0.0-rc3+59b6157b9'))
-& $verify -SqliteSdk 'C:\path\to\environment\Library'
+& $verify -SqliteSdk $sdk
+git -C $audit status --porcelain
 ```
 
-The verifier prints `PASS` and the paths to two JSON files. [The rc3 audit record](docs/acceptance/moonbit-rc3/sqlc-audit.json) combines the verification metadata and query result from the same run. Each write phase uses fresh timestamps. Compare the SHA-256 hashes before and after the audit within the same run.
+The [verifier](https://github.com/young9682/sqlc_gen_moonbit/blob/545875fece49cadd8d918df7fb0ce562065e3603/examples/sqlite_native/verify-nl2sql.ps1) checks the exact rc3 compiler version and the registry dependency. It verifies the `mizchi/sqlite@0.2.1` archive and adapts its legacy package metadata in a temporary workspace. No API key or checkout edits are needed. Expect `PASS`, paths to two JSON files and no output from `git status`.
+
+The [recorded run](docs/acceptance/moonbit-rc3/sqlc-audit.json) combines the fork's [query result](https://github.com/young9682/sqlc_gen_moonbit/blob/545875fece49cadd8d918df7fb0ce562065e3603/examples/sqlite_native/audit-result.json) and [verification metadata](https://github.com/young9682/sqlc_gen_moonbit/blob/545875fece49cadd8d918df7fb0ce562065e3603/examples/sqlite_native/audit-verification.json). Compare the database SHA-256 before and after each audit. Creation timestamps can change the hash between runs.
 
 ## Compare structured planning with direct SQL
 

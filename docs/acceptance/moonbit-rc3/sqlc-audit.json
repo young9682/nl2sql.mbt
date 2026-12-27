@@ -3,8 +3,8 @@
     "nl2sql_package": "young9682/nl2sql@0.2.0",
     "moonbit_compiler": "v1.0.0-rc3+59b6157b9 (2026-12-22)",
     "mizchi_sqlite_archive_sha256": "2a5ea87339ddefc5055bd64c8f2f34d2cb9e3b8b0d393bc4207aa459b4aeeaad",
-    "database_sha256_before_audit": "a1cf3549269a788d4a78b63ff173f952f5c7f329f45fc16dd3f9de112098993b",
-    "database_sha256_after_audit": "a1cf3549269a788d4a78b63ff173f952f5c7f329f45fc16dd3f9de112098993b"
+    "database_sha256_before_audit": "87f69e6a046f771678ddf335eed6b998efb3ea169d8617c9cb0ee27e3c7aa32c",
+    "database_sha256_after_audit": "87f69e6a046f771678ddf335eed6b998efb3ea169d8617c9cb0ee27e3c7aa32c"
   },
   "audit": {
     "question": "Which accounts remain with a user ID of at least 1?",
