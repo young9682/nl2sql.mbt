@@ -19,11 +19,7 @@ pub fn compile_reply(
   reply : String,
   resolve_join_path~ : Bool = false,
 ) -> CompiledReply raise {
-  let json = @json.parse(
-    reply,
-    max_nesting_depth=32,
-    reject_duplicate_keys=true,
-  ) catch {
+  let json = @json.parse(reply, reject_duplicate_keys=true) catch {
     _ => raise InvalidReply("expected a single JSON object with unique keys")
   }
   guard json is Object(fields) && fields.length() == 1 else {
@@ -63,9 +59,7 @@ fn normalize_plan_json(plan : Json) -> Unit {
   for predicate in filters {
     if predicate is Array(parts) &&
       predicate is ["Compare", _, _, ["Real", String(decimal)]] {
-      let parsed = @json.parse(decimal, max_nesting_depth=1) catch {
-        _ => continue
-      }
+      let parsed = @json.parse(decimal) catch { _ => continue }
       if parsed is Number(number, ..) && number.is_finite() {
         parts[3] = ["Real", parsed]
       }

@@ -6,12 +6,12 @@ fn replacement_path(catalog : @lib.Catalog, plan : Plan) -> Array[Join]? {
   let endpoints : Set[String] = Set([])
   for item in plan.select {
     guard item is Column(column) else { return None }
-    endpoints.add(column.table)
+    endpoints.insert(column.table)
   }
   for predicate in plan.filters {
     match predicate {
       Compare(column, _, _) | IsNull(column) | IsNotNull(column) =>
-        endpoints.add(column.table)
+        endpoints.insert(column.table)
     }
   }
   let base = plan.from_table
