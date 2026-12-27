@@ -51,8 +51,8 @@ jobs:
         with:
           name: moonbit-rc3-acceptance
           path: acceptance-logs/
-      - name: moon check (native)
-        run: moon check --target native
+      - name: Check all four targets with warnings treated as errors
+        run: moon check --target native,wasm,wasm-gc,js --deny-warn
       - name: moon test (native)
         run: moon test --target native
       - name: Replay M3 development fixtures
